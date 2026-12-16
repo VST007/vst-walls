@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -41,7 +42,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vst.walls.R
 import com.vst.walls.data.CatalogItem
-import com.vst.walls.data.LicenseInfo
 import com.vst.walls.ui.theme.Amber
 import com.vst.walls.ui.theme.Ink
 import com.vst.walls.ui.theme.Line
@@ -54,8 +54,6 @@ private enum class Tab(val label: String, @DrawableRes val icon: Int) {
     TODAY("Today", R.drawable.ic_today),
     EXPLORE("Explore", R.drawable.ic_explore),
 }
-
-private data class OpenArtwork(val item: CatalogItem, val license: LicenseInfo?)
 
 /** The app. The very first time, it starts with a short welcome. */
 @Composable
@@ -86,7 +84,7 @@ private fun Tabs(applyVm: ApplyViewModel = viewModel(), favoritesVm: FavoritesVi
     val snackbar = remember { SnackbarHostState() }
 
     var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
-    var opened by remember { mutableStateOf<OpenArtwork?>(null) }
+    var opened by remember { mutableStateOf<OpenPictures?>(null) }
     var editing by remember { mutableStateOf<CatalogItem?>(null) }
     // Lives here so the grid is where you left it after opening an image or changing tabs.
     val gridState = rememberLazyStaggeredGridState()
@@ -142,16 +140,22 @@ private fun Tabs(applyVm: ApplyViewModel = viewModel(), favoritesVm: FavoritesVi
                     },
                 )
                 open != null -> {
-                    BackHandler { opened = null }
-                    ArtworkScreen(
-                        item = open.item,
-                        license = open.license,
-                        eyebrow = open.item.collections.firstOrNull()?.let(::collectionLabel).orEmpty(),
+                    val explore = viewModel<ExploreViewModel>()
+                    val close = {
+                        // Back in the grid, the last picture you saw is on the screen.
+                        val results = (explore.state.value as? ExploreState.Ready)?.results.orEmpty()
+                        gridState.show(results.indexOfFirst { it.id == open.items[open.index].id })
+                        opened = null
+                    }
+                    BackHandler(onBack = close)
+                    PicturePager(
+                        open,
+                        onIndex = { opened = opened?.copy(index = it) },
                         applying = applying,
-                        onEdit = { editing = open.item },
-                        onBack = { opened = null },
-                        favorite = open.item.id in looks,
-                        onFavorite = { favoritesVm.toggle(open.item) },
+                        favorites = looks.keys,
+                        onEdit = { editing = it },
+                        onBack = close,
+                        onFavorite = favoritesVm::toggle,
                     )
                 }
                 tab == Tab.TODAY -> TodayScreen(applying, onEdit = { editing = it })
@@ -160,7 +164,7 @@ private fun Tabs(applyVm: ApplyViewModel = viewModel(), favoritesVm: FavoritesVi
                     ExploreScreen(
                         gridState,
                         hasFavorites = looks.isNotEmpty(),
-                        onOpen = { item, license -> opened = OpenArtwork(item, license) },
+                        onOpen = { opened = it },
                         onOwnPhoto = {
                             photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                         },
@@ -169,6 +173,12 @@ private fun Tabs(applyVm: ApplyViewModel = viewModel(), favoritesVm: FavoritesVi
             }
         }
     }
+}
+
+/** Scrolls to a tile, unless it was still on the screen when the grid was left. */
+private fun LazyStaggeredGridState.show(tile: Int) {
+    val place = tile + 1 // the filters come first
+    if (tile >= 0 && layoutInfo.visibleItemsInfo.none { it.index == place }) requestScrollToItem(place)
 }
 
 @Composable

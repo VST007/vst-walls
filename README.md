@@ -27,7 +27,7 @@ Each release lists the APK's SHA-256, so you can check that your download is the
 - **Today:** one picture a day from The Met, the Cleveland Museum of Art, the National Gallery of Art, the Rijksmuseum or NASA.
 - **Explore:** about 2,000 pictures from the same places and the Art Institute of Chicago, and 12 new ones every week, with search,
   collections and a color filter. Pictures grow and fade in as you scroll, unless animations are off in the phone's settings.
-  Open one and tap it to see it alone and zoom in.
+  Open one and swipe to the next, or tap it to see it alone and zoom in.
 - **Editor:** pinch, twist and drag; crop or gradient fade; blur, dim, contrast and saturation.
   Filters (OLED Noir, Duotone in five color pairs, Film grain, Ribbed glass, Glow), a focus circle that stays sharp, a vignette,
   a blur that grows toward the bottom, and a Lock / Home screen preview.

@@ -11,11 +11,15 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.test.core.app.ActivityScenario
+import com.vst.walls.data.CatalogRepository
 import com.vst.walls.data.Credits
 import com.vst.walls.ui.Welcome
 import org.junit.Assert.assertEquals
@@ -115,6 +119,69 @@ class AppScreensTest {
             compose.onNodeWithContentDescription("Preview the lock screen").assertIsDisplayed()
             compose.onNodeWithText("Radial focus").performClick()
             compose.onNodeWithText("Picture").assertDoesNotExist()
+        }
+    }
+
+    /** The shared catalog stays in memory between tests, so a test with its own catalog has to forget it. */
+    private fun forgetCatalog() =
+        CatalogRepository::class.java.getDeclaredField("instance").apply { isAccessible = true }.set(null, null)
+
+    @Test @Config(qualifiers = "w411dp-h891dp-port")
+    fun `swiping through opened pictures`() {
+        val dir = RuntimeEnvironment.getApplication().filesDir
+        val items = (1..30).joinToString(",") {
+            """{"id":"met-$it","title":"Picture $it","source":"The Met","sourceUrl":"https://example.org","license":"CC0-1.0",
+                "credit":"","image":"file://$dir/picture.png","thumb":"file://$dir/picture.png","width":2000,"height":3000}"""
+        }
+        File(dir, "catalog/catalog.json").writeText("""{"licenses":{},"items":[$items]}""")
+        forgetCatalog()
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { app ->
+                fun back() {
+                    app.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+                    compose.waitForIdle()
+                }
+                fun picture(n: Int) = compose.onNodeWithContentDescription("Picture $n")
+                fun swipeNext(n: Int) = picture(n).performTouchInput { swipeLeft() }
+
+                waitFor(hasText("Set as wallpaper"))
+                compose.onNodeWithText("Explore").performClick()
+                waitFor(hasText("30 images"))
+                compose.onNodeWithText("Picture 1").performClick()
+
+                // Nothing before the first one; then forward and back.
+                picture(1).performTouchInput { swipeRight() }
+                compose.onNodeWithText("Picture 1").assertIsDisplayed()
+                swipeNext(1)
+                compose.onNodeWithText("Picture 2").assertIsDisplayed()
+                compose.onNodeWithText("Picture 1").assertDoesNotExist()
+                picture(2).performTouchInput { swipeRight() }
+                compose.onNodeWithText("Picture 1").assertIsDisplayed()
+                swipeNext(1)
+
+                // Shown alone, a drag moves the picture and never leaves it.
+                picture(2).performTouchInput { down(center); up() }
+                compose.waitUntil(5_000) { compose.onAllNodes(hasText("Picture 2")).fetchSemanticsNodes().isEmpty() }
+                swipeNext(2)
+                picture(2).assertIsDisplayed()
+                back()
+                compose.onNodeWithText("Picture 2").assertIsDisplayed()
+
+                // The editor opens the picture you swiped to, and leaves you there.
+                for (n in 2..19) swipeNext(n)
+                compose.onNodeWithText("Picture 20").assertIsDisplayed()
+                compose.onNodeWithText("Set as wallpaper").performClick()
+                waitFor(hasText("Adjust wallpaper"))
+                back()
+                compose.onNodeWithText("Picture 20").assertIsDisplayed()
+
+                // Explore has moved along.
+                compose.onNodeWithContentDescription("Back").performClick()
+                compose.onNodeWithContentDescription("Back").assertDoesNotExist()
+                compose.onNodeWithText("Picture 20").assertIsDisplayed()
+            }
+        } finally {
+            forgetCatalog()
         }
     }
 

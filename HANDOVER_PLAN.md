@@ -563,3 +563,12 @@ Asked for by the user: Vignette, Progressive blur, Duotone colors, Ribbed glass 
 - `OldFavoritesTest` holds a favorites file and colors recorded from the app before this change. Never change them to make the test pass.
 - Phone-tested by the user on 16 Dec 2026, all good. `docs/screenshots/editor.jpg` is new and shows the new chips.
 - The README has downloads and release badges (shields.io). They show an error until the repo is public and 1.0.0 is published.
+
+### Swiping between pictures (16 Dec 2026)
+
+Asked for by the user before 1.0.0. `ui/PicturePager.kt`: a picture opened from Explore sits in a pager with the list it came from.
+
+- **The list is fixed while you swipe** (`OpenPictures`), so removing a favorite doesn't make the others jump.
+- **No swiping while a picture is shown alone**: a drag moves the picture there. With the card showing, a picture must not listen for drags,
+  or the pager never gets them.
+- Back scrolls Explore to the last picture you saw. Today has one picture a day and no swiping. No arrows or hint, on purpose.

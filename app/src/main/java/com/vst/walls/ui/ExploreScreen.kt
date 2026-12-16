@@ -93,7 +93,7 @@ private val Swatches = mapOf(
 fun ExploreScreen(
     gridState: LazyStaggeredGridState,
     hasFavorites: Boolean,
-    onOpen: (CatalogItem, LicenseInfo?) -> Unit,
+    onOpen: (OpenPictures) -> Unit,
     onOwnPhoto: () -> Unit,
     vm: ExploreViewModel = viewModel(),
 ) {
@@ -126,7 +126,9 @@ fun ExploreScreen(
             }
             items(s.results, key = { it.id }) { item ->
                 val license = s.licenses[item.license]
-                Tile(item, license, Modifier.appearOnce(item.id, vm.seenTiles), onClick = { onOpen(item, license) })
+                Tile(item, license, Modifier.appearOnce(item.id, vm.seenTiles)) {
+                    onOpen(OpenPictures(s.results, s.results.indexOf(item), s.licenses))
+                }
             }
         }
     }
