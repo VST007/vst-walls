@@ -1,0 +1,62 @@
+name: Android build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test the catalog builder
+        run: |
+          pip install pytest pillow
+          python -m pytest catalog/tests -q
+
+      # Test builds pretend that weekly pictures started 8 days ago, so "New this week" can be tried on a phone.
+      - name: Bundle the catalog into the app
+        run: python catalog/build.py --out app/src/main/assets/catalog --weekly-start "$(date -u -d '8 days ago' +%F)"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # The release build runs here too, signed with a throwaway key, so a release tag holds no surprises.
+      - name: Unit tests, debug APK and release check
+        env:
+          RELEASE_KEYSTORE: ${{ runner.temp }}/throwaway.p12
+          RELEASE_KEYSTORE_PASSWORD: throwaway
+        run: |
+          chmod +x gradlew
+          keytool -genkeypair -storetype PKCS12 -keystore "$RELEASE_KEYSTORE" -alias vst-walls -keyalg RSA \
+            -storepass "$RELEASE_KEYSTORE_PASSWORD" -dname "CN=Throwaway"
+          ./gradlew --no-daemon testDebugUnitTest assembleDebug assembleRelease
+          "$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)" verify --print-certs \
+            app/build/outputs/apk/release/app-release.apk | grep "CN=Throwaway"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vst-walls-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-reports
+          path: app/build/reports/tests/
+          if-no-files-found: ignore

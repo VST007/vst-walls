@@ -1,0 +1,77 @@
+name: Release
+
+# Pushing a tag like v1.0.0 builds the signed APK and puts it on a DRAFT release.
+# Nobody else sees a draft: test its APK, then press "Publish release" on GitHub. Steps: RELEASING.md.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag, the notes and the secrets
+        env:
+          KEY: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+        run: |
+          version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "::error::The tag is $GITHUB_REF_NAME, but versionName is $version"; exit 1; }
+          [ -f "release-notes/$version.md" ] || { echo "::error::release-notes/$version.md is missing"; exit 1; }
+          [ -n "$KEY" ] && [ -n "$PASSWORD" ] || { echo "::error::Add the two signing secrets first, see RELEASING.md"; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build the catalog that ships inside the app
+        env:
+          WEEKLY_START: ${{ vars.WEEKLY_START }}
+        run: python catalog/build.py --out app/src/main/assets/catalog --weekly-start "$WEEKLY_START"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests
+        run: ./gradlew --no-daemon testDebugUnitTest
+
+      - name: Signed release APK
+        env:
+          KEY: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE: ${{ runner.temp }}/release.p12
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+        run: |
+          trap 'rm -f "$RELEASE_KEYSTORE"' EXIT
+          printf '%s' "$KEY" | base64 --decode > "$RELEASE_KEYSTORE"
+          ./gradlew --no-daemon assembleRelease
+          mkdir dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/vst-walls-$VERSION.apk"
+
+      - name: Check the signature and write the checksum
+        run: |
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          certs=$("$apksigner" verify --print-certs "dist/vst-walls-$VERSION.apk")
+          echo "$certs"
+          if grep -q "Android Debug" <<< "$certs"; then echo "::error::Signed with the test key"; exit 1; fi
+          cd dist
+          sha256sum "vst-walls-$VERSION.apk" > "vst-walls-$VERSION.apk.sha256"
+          {
+            cat "../release-notes/$VERSION.md"
+            printf '\n**SHA-256 of the APK**\n\n```text\n%s\n```\n' "$(cut -d' ' -f1 "vst-walls-$VERSION.apk.sha256")"
+          } > "$RUNNER_TEMP/notes.md"
+
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag --title "VST Walls $VERSION" --notes-file "$RUNNER_TEMP/notes.md"

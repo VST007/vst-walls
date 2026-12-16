@@ -1,0 +1,4 @@
+# Reported images that stay out of the catalog. One id per line, for example:
+#   met-12345   # why, and a link to the issue
+# The id is in the "Report this image" issue. Phones get the change after the next nightly catalog.
+rijks-20020971   # Dry Dock on Curaçao, 1959: marked CC0, but the artist's copyright may still apply

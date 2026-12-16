@@ -1,0 +1,87 @@
+package com.vst.walls.data
+
+import java.text.Normalizer
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import java.util.Locale
+
+/** What the user has picked on the Explore screen. Null = no limit. */
+data class ExploreQuery(
+    val text: String = "",
+    val collection: String? = null,
+    val color: String? = null,
+) {
+    val isEmpty: Boolean get() = text.isBlank() && collection == null && color == null
+
+    companion object {
+        /** The chip for the user's own choices. It sits among the collections but isn't one from the catalog. */
+        const val FAVORITES = "favorites"
+
+        /** The chip for the newest weekly pictures, shown only while there are some. */
+        const val NEW = "new this week"
+    }
+}
+
+/**
+ * Searching for Explore. Plain Kotlin, so it is covered by unit tests. Keeps the order of the list:
+ * the catalog builder already mixes museums and themes, and released pictures never change places.
+ *
+ * @param today decides which pictures count as new this week.
+ */
+class ExploreFilter(items: List<CatalogItem>, today: LocalDate = LocalDate.now()) {
+    private class Entry(val item: CatalogItem, val text: String)
+
+    private val entries = items.map { item ->
+        val words = listOf(item.title, item.creator, item.year, item.source) + item.collections + item.tags
+        Entry(item, normalize(words.joinToString(" ")))
+    }
+
+    private val newIds = newThisWeek(items, today).mapTo(HashSet()) { it.id }
+
+    /** False when nothing came out lately; an empty chip would only confuse. */
+    val hasNew: Boolean get() = newIds.isNotEmpty()
+
+    /** Collections that have images, in display order; unknown ones go last. */
+    val collections: List<String> = items.flatMap { it.collections }.distinct()
+        .sortedWith(compareBy({ ORDER.indexOf(it).let { i -> if (i < 0) ORDER.size else i } }, { it }))
+
+    /** Color buckets that have images, in display order. */
+    val colors: List<String> = items.flatMap { it.colors }.toSet().let { used -> COLORS.filter { it in used } }
+
+    /** Every chosen filter must match, and so must every word of the search, in any order. */
+    fun apply(query: ExploreQuery): List<CatalogItem> {
+        val words = normalize(query.text).split(' ').filter { it.isNotEmpty() }
+        return entries.filter { e ->
+            (query.collection == null || query.collection in e.item.collections ||
+                (query.collection == ExploreQuery.NEW && e.item.id in newIds)) &&
+                (query.color == null || query.color in e.item.colors) &&
+                words.all { it in e.text }
+        }.map { it.item }
+    }
+
+    companion object {
+        private val ORDER = listOf(
+            "paintings", "space", "nature", "earth", "landscapes", "animals", "japanese prints", "night",
+            "architecture", "patterns", "prints", "impressionism",
+        )
+        val COLORS = listOf("blue", "green", "amber", "red", "dark", "light")
+
+        private val MARKS = Regex("\\p{M}+")
+        private val SEPARATORS = Regex("[^\\p{L}\\p{N}]+")
+
+        /** Lower case, no accents, no punctuation: "Cézanne," and "cezanne" are the same. */
+        fun normalize(text: String): String =
+            Normalizer.normalize(text, Normalizer.Form.NFD)
+                .replace(MARKS, "").lowercase(Locale.ROOT).replace(SEPARATORS, " ").trim()
+
+        /**
+         * The latest weekly pictures. They come out at night in UTC and phones look for them at most every 12 hours, so the
+         * date may still be tomorrow here, and last week's stay until the next ones have had a day to arrive.
+         */
+        fun newThisWeek(items: List<CatalogItem>, today: LocalDate): List<CatalogItem> {
+            val latest = items.maxOfOrNull { it.released }.orEmpty()
+            val date = runCatching { LocalDate.parse(latest) }.getOrNull() ?: return emptyList()
+            return if (ChronoUnit.DAYS.between(date, today) in -1..8) items.filter { it.released == latest } else emptyList()
+        }
+    }
+}

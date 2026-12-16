@@ -1,0 +1,86 @@
+# VST Walls
+
+A free, open-source Android wallpaper app from the VelianSpeaksTech channel. Every image is
+public domain or CC0 from museums and NASA, and its license and credit travel with it.
+
+<p>
+  <img src="docs/screenshots/today.jpg" width="24%" alt="Today: the picture of the day, a painting of the sea">
+  <img src="docs/screenshots/explore.jpg" width="24%" alt="Explore: search, collections, colors and the first pictures">
+  <img src="docs/screenshots/picture.jpg" width="24%" alt="An open painting with its title, artist and license">
+  <img src="docs/screenshots/editor.jpg" width="24%" alt="The editor's Style tab with the Duotone filter">
+</p>
+
+## Install
+
+1. On your phone (Android 8 or newer), open the [latest release](https://github.com/VST007/vst-walls/releases/latest)
+   and download the `.apk` file.
+2. Open it. Android may ask you to allow installs from your browser.
+3. Updates install over the old version and keep your favorites.
+
+Each release lists the APK's SHA-256, so you can check that your download is the original file.
+
+## What it does
+
+- **Welcome:** the first time the app opens, one short screen over the picture of the day says what VST Walls is.
+- **Today:** one picture a day from The Met, the Cleveland Museum of Art, the National Gallery of Art, the Rijksmuseum or NASA.
+- **Explore:** about 2,000 pictures from the same places and the Art Institute of Chicago, and 12 new ones every week, with search,
+  collections and a color filter. Pictures grow and fade in as you scroll, unless animations are off in the phone's settings.
+  Open one and tap it to see it alone and zoom in.
+- **Editor:** pinch, twist and drag; crop or gradient fade; blur, dim, contrast and saturation.
+  Filters (OLED Noir, Duotone, Film grain), a focus circle that stays sharp, and a Lock / Home screen preview.
+- **Favorites:** the heart keeps a picture together with your look.
+- **Auto-rotation:** the daily pick or your favorites, changed by itself.
+- **Your own photos:** the same editor for them. They never leave your phone.
+- **Credits:** every picture shows its source, license and credit line, and its creator if the museum names one.
+
+No ads, no accounts, no tracking: see [PRIVACY.md](PRIVACY.md). No AI-made images in the catalog.
+
+## How it is built
+
+```text
+catalog/                 Python catalog builder + tests
+  collect.py             asks the museums, checks every license, adds to pool.json (by hand, rarely)
+  pool.json              the pictures in their order of release: the launch set, then the weekly reserve
+  build.py               publishes the pool up to a date: catalog.json + daily.json
+  colors.py              reads each thumbnail's main colors (needs Pillow)
+  sources.json           which sources and searches collect.py uses
+  blocklist.txt          reported images that stay out
+  tests/                 offline tests with sample API responses
+app/                     Android app (Kotlin, Jetpack Compose, minSdk 26)
+community/               future community presets and images
+.github/workflows/
+  android.yml            tests, puts the catalog into the app, builds the debug APK
+  catalog.yml            nightly catalog with the weekly pictures (publishes to GitHub Pages when enabled)
+  release.yml            a version tag builds the signed APK for a GitHub Release
+```
+
+No server: GitHub Actions builds the catalog; phones load images straight from each source's
+own image server.
+
+### License rules in code
+
+- The Met: `isPublicDomain` on each object record (search can't filter it).
+- Art Institute of Chicago: `is_public_domain` search filter, checked again per item.
+- Cleveland: `cc0` filter, and `share_license_status == "CC0"` per item.
+- National Gallery of Art: `openaccess == 1` on the image record in the museum's open data.
+- Rijksmuseum: `edm:rights` must be exactly one Public Domain Mark or CC0 link.
+- NASA: no license field exists, so the credit must name NASA and nobody else. Skips JPL.
+
+## Build it
+
+Push to `main`: the **Android build** workflow produces `vst-walls-debug-apk` under the run's
+Artifacts. Download it, unzip and install the APK on your phone. It installs as "VST Walls Test", next to the
+released app. Making a release: [RELEASING.md](RELEASING.md).
+
+Run the catalog builder locally:
+
+```bash
+pip install pytest pillow
+python -m pytest catalog/tests -q
+python catalog/build.py --out site --weekly-start 2026-12-21 --today 2027-03-01   # the catalog on that date
+```
+
+## License
+
+The code is under the [GNU General Public License v3.0](LICENSE): you may use, change and share it, and changed versions
+that you share must stay open under the same license. Image, font and library licenses are listed in [CREDITS.md](CREDITS.md).

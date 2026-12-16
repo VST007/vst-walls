@@ -1,0 +1,20 @@
+package com.vst.walls.data
+
+import java.net.URLEncoder
+
+/** The app's own pages on GitHub. */
+object AppLinks {
+    const val REPO = "https://github.com/VST007/vst-walls"
+    const val PRIVACY = "$REPO/blob/main/PRIVACY.md"
+
+    /** A new issue with the image already filled in. The names match .github/ISSUE_TEMPLATE/image-report.yml. */
+    fun reportImage(item: CatalogItem): String = "$REPO/issues/new?" + listOf(
+        "template" to "image-report.yml",
+        "title" to "Image report: ${item.title.take(120)}",
+        "image-id" to item.id,
+        "image-title" to item.title.take(200),
+        "image-link" to item.sourceUrl,
+    ).joinToString("&") { (name, value) -> "$name=${encode(value)}" }
+
+    private fun encode(text: String) = URLEncoder.encode(text, "UTF-8").replace("+", "%20")
+}

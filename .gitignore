@@ -1,0 +1,24 @@
+# Gradle / Android Studio
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Signing keys never go in the repo
+*.jks
+*.p12
+*.keystore
+!app/debug.keystore
+
+# Generated catalog (built by GitHub Actions)
+site/
+app/src/main/assets/catalog/*.json
+
+# Python
+__pycache__/
+.pytest_cache/

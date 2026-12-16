@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. The user's photos stay on the phone; the rotation schedule belongs to this phone. -->
+<full-backup-content>
+    <exclude domain="file" path="photos" />
+    <exclude domain="sharedpref" path="rotation.xml" />
+</full-backup-content>

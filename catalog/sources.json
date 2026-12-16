@@ -1,0 +1,137 @@
+{
+  "_comment": "Used by collect.py. Searches only suggest pictures; every one is still license-checked there. share = how big a part of the app a source gets, compared with the others. max_items = how many usable candidates to look for.",
+  "met": {
+    "enabled": true, "share": 3, "max_items": 650,
+    "queries": [
+      {"q": "landscape painting", "collections": ["paintings", "landscapes"]},
+      {"q": "seascape", "collections": ["paintings", "landscapes"]},
+      {"q": "mountains river view", "collections": ["paintings", "landscapes"]},
+      {"q": "flowers painting", "collections": ["paintings", "nature"]},
+      {"q": "birds and flowers", "collections": ["prints", "nature", "animals"]},
+      {"q": "moonlight", "collections": ["paintings", "night"]},
+      {"q": "night", "collections": ["paintings", "night"]},
+      {"q": "Hiroshige", "collections": ["prints", "japanese prints"]},
+      {"q": "Hokusai", "collections": ["prints", "japanese prints"]},
+      {"q": "woodblock print landscape", "collections": ["prints", "japanese prints", "landscapes"]},
+      {"q": "animals painting", "collections": ["paintings", "animals"]},
+      {"q": "horses", "collections": ["paintings", "animals"]},
+      {"q": "cathedral view", "collections": ["paintings", "architecture"]},
+      {"q": "Venice", "collections": ["paintings", "architecture"]},
+      {"q": "textile design pattern drawing", "collections": ["patterns"]},
+      {"q": "ornament design watercolor", "collections": ["patterns"]}
+    ]
+  },
+  "aic": {
+    "enabled": true, "share": 3, "max_items": 1300,
+    "queries": [
+      {"q": "landscape", "collections": ["paintings", "landscapes"]},
+      {"q": "sea coast", "collections": ["paintings", "landscapes"]},
+      {"q": "mountain", "collections": ["paintings", "landscapes"]},
+      {"q": "impressionism", "collections": ["paintings", "impressionism"]},
+      {"q": "garden", "collections": ["paintings", "nature"]},
+      {"q": "flowers", "collections": ["paintings", "nature"]},
+      {"q": "night moon", "collections": ["paintings", "night"]},
+      {"q": "Hiroshige", "collections": ["prints", "japanese prints"]},
+      {"q": "Hokusai", "collections": ["prints", "japanese prints"]},
+      {"q": "ukiyo-e landscape", "collections": ["prints", "japanese prints"]},
+      {"q": "bird", "collections": ["animals"]},
+      {"q": "animal", "collections": ["animals"]},
+      {"q": "architecture view", "collections": ["architecture"]},
+      {"q": "bridge city", "collections": ["architecture"]},
+      {"q": "pattern ornament design", "collections": ["patterns"]},
+      {"q": "river boats", "collections": ["paintings", "landscapes"]},
+      {"q": "winter snow", "collections": ["paintings", "landscapes"]},
+      {"q": "still life fruit", "collections": ["paintings", "nature"]},
+      {"q": "trees forest", "collections": ["paintings", "nature"]},
+      {"q": "horse", "collections": ["animals"]},
+      {"q": "church cathedral", "collections": ["architecture"]},
+      {"q": "twilight evening", "collections": ["paintings", "night"]}
+    ]
+  },
+  "cma": {
+    "enabled": true, "share": 3, "max_items": 1300,
+    "queries": [
+      {"q": "landscape", "type": "Painting", "collections": ["paintings", "landscapes"]},
+      {"q": "sea", "type": "Painting", "collections": ["paintings", "landscapes"]},
+      {"q": "mountain", "type": "Painting", "collections": ["paintings", "landscapes"]},
+      {"q": "flowers", "type": "Painting", "collections": ["paintings", "nature"]},
+      {"q": "botanical", "collections": ["nature", "prints"]},
+      {"q": "flower", "type": "Print", "collections": ["nature", "prints"]},
+      {"q": "night", "type": "Painting", "collections": ["paintings", "night"]},
+      {"q": "moon", "collections": ["night"]},
+      {"q": "Hiroshige", "type": "Print", "collections": ["prints", "japanese prints"]},
+      {"q": "Hokusai", "type": "Print", "collections": ["prints", "japanese prints"]},
+      {"q": "color woodblock print", "type": "Print", "collections": ["prints", "japanese prints"]},
+      {"q": "birds", "collections": ["animals"]},
+      {"q": "animals", "type": "Painting", "collections": ["paintings", "animals"]},
+      {"q": "church view", "collections": ["architecture"]},
+      {"q": "city", "type": "Painting", "collections": ["paintings", "architecture"]},
+      {"q": "ornament", "collections": ["patterns"]}
+    ]
+  },
+  "nga": {
+    "enabled": true, "share": 4, "max_items": 1500,
+    "_words": "Matched against the museum's own titles and subject words. Only works in color.",
+    "queries": [
+      {"words": "landscape|waterway|riverscape|mountain landscape|country landscape|valley|lake", "collections": ["paintings", "landscapes"]},
+      {"words": "marine|seascape|coast|coastal scene|beach|harbor|ships?|sea", "collections": ["paintings", "landscapes"]},
+      {"words": "flowers?|still life|fruit|garden|roses?|orchids?|peonies|bouquet", "kinds": ["Painting", "Print", "Drawing"], "collections": ["paintings", "nature"]},
+      {"words": "night|moonlight|moonlit|evening|sunset|twilight|dusk|sunrise|storm", "collections": ["paintings", "night"]},
+      {"words": "birds?|horses?|dogs?|cats?|animals?|buffalo|fish|tiger|lions?|butterfl(y|ies)|parrots?|cattle", "collections": ["paintings", "animals"]},
+      {"words": "architecture|church|cathedral|bridge|ruins?|castle|palace|urban scene|street scene|venice|rome", "collections": ["paintings", "architecture"]},
+      {"words": "quilt|coverlet|printed textile|printed cotton|textile|wallpaper|stencil|paisley", "kinds": ["Index of American Design"], "title_only": true, "collections": ["patterns"]}
+    ]
+  },
+  "rijks": {
+    "enabled": true, "share": 4, "max_items": 1300,
+    "queries": [
+      {"find": {"type": "painting", "description": "landscape"}, "collections": ["paintings", "landscapes"]},
+      {"find": {"type": "painting", "description": "ship"}, "collections": ["paintings", "landscapes"]},
+      {"find": {"type": "painting", "description": "sea"}, "collections": ["paintings", "landscapes"]},
+      {"find": {"type": "painting", "description": "flowers"}, "collections": ["paintings", "nature"]},
+      {"find": {"type": "painting", "title": "still life"}, "collections": ["paintings", "nature"]},
+      {"find": {"type": "drawing", "description": "flower", "technique": "brush"}, "collections": ["nature"]},
+      {"find": {"type": "painting", "title": "night"}, "collections": ["paintings", "night"]},
+      {"find": {"type": "painting", "description": "moon"}, "collections": ["paintings", "night"]},
+      {"find": {"type": "print", "creator": "Utagawa Hiroshige"}, "collections": ["prints", "japanese prints"]},
+      {"find": {"type": "print", "creator": "Katsushika Hokusai"}, "collections": ["prints", "japanese prints"]},
+      {"find": {"type": "print", "creator": "Ohara Koson"}, "collections": ["prints", "japanese prints", "animals"]},
+      {"find": {"type": "print", "technique": "color woodcut"}, "collections": ["prints", "japanese prints"]},
+      {"find": {"type": "painting", "description": "birds"}, "collections": ["paintings", "animals"]},
+      {"find": {"type": "painting", "description": "cows"}, "collections": ["paintings", "animals"]},
+      {"find": {"type": "painting", "title": "view of"}, "collections": ["paintings", "architecture"]},
+      {"find": {"type": "painting", "title": "church"}, "collections": ["paintings", "architecture"]},
+      {"find": {"type": "print", "description": "pattern"}, "collections": ["patterns"]},
+      {"find": {"type": "drawing", "description": "ornament"}, "collections": ["patterns"]},
+      {"find": {"type": "painting", "title": "river"}, "collections": ["paintings", "landscapes"]},
+      {"find": {"type": "painting", "title": "winter"}, "collections": ["paintings", "landscapes"]},
+      {"find": {"type": "painting", "title": "evening"}, "collections": ["paintings", "night"]},
+      {"find": {"type": "print", "creator": "Utagawa Hiroshige", "title": "bird"}, "collections": ["prints", "japanese prints", "animals"]}
+    ]
+  },
+  "nasa": {
+    "enabled": true, "share": 3, "max_items": 400,
+    "_exclude": "JPL has its own image terms. ARC ran a computing project named Nebula, so its photos are server rooms.",
+    "exclude_centers": ["JPL", "ARC"],
+    "queries": [
+      {"q": "nebula", "collections": ["space"], "pages": 5},
+      {"q": "galaxy", "collections": ["space"], "pages": 5},
+      {"q": "hubble star", "collections": ["space"], "pages": 5},
+      {"q": "solar dynamics observatory sun", "collections": ["space"], "pages": 5},
+      {"q": "moon", "collections": ["space", "night"], "pages": 5},
+      {"q": "earth observation", "collections": ["earth"], "pages": 8},
+      {"q": "MODIS satellite", "collections": ["earth"], "pages": 5},
+      {"q": "NASA Earth Observatory image", "collections": ["earth"], "pages": 5},
+      {"q": "earth at night city lights", "collections": ["earth", "night"], "pages": 5},
+      {"q": "aurora", "collections": ["earth", "night"], "pages": 5},
+      {"q": "milky way", "collections": ["space", "night"], "pages": 3},
+      {"q": "eclipse", "collections": ["space"], "pages": 4},
+      {"q": "hurricane from space", "collections": ["earth"], "pages": 5},
+      {"q": "phytoplankton bloom", "collections": ["earth"], "pages": 3},
+      {"q": "desert dunes satellite", "collections": ["earth"], "pages": 3},
+      {"q": "glacier ice aerial", "collections": ["earth"], "pages": 4},
+      {"q": "islands clouds Terra Aqua", "collections": ["earth"], "pages": 4},
+      {"q": "sunrise", "collections": ["earth"], "pages": 4}
+    ]
+  }
+}

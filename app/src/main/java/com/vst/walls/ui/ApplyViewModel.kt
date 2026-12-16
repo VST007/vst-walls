@@ -1,0 +1,44 @@
+package com.vst.walls.ui
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.vst.walls.data.CatalogItem
+import com.vst.walls.wallpaper.Target
+import com.vst.walls.wallpaper.WallpaperEditState
+import com.vst.walls.wallpaper.WallpaperSetter
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+
+/** Sets wallpapers for every screen, one at a time, and reports how it went. */
+class ApplyViewModel(app: Application) : AndroidViewModel(app) {
+    private val setter = WallpaperSetter(app)
+
+    private val _applying = MutableStateFlow(false)
+    val applying: StateFlow<Boolean> = _applying
+
+    private val _message = MutableStateFlow<String?>(null)
+    val message: StateFlow<String?> = _message
+
+    fun apply(item: CatalogItem, target: Target, edit: WallpaperEditState) {
+        if (_applying.value) return
+        _applying.value = true
+        viewModelScope.launch {
+            val result = runCatching { setter.apply(item, target, edit) }
+            _applying.value = false
+            _message.value = result.fold(
+                onSuccess = {
+                    when (target) {
+                        Target.HOME -> "Set on the home screen"
+                        Target.LOCK -> "Set on the lock screen"
+                        Target.BOTH -> "Set on home and lock screens"
+                    }
+                },
+                onFailure = { "Couldn't set the wallpaper: ${it.message}" },
+            )
+        }
+    }
+
+    fun messageShown() { _message.value = null }
+}

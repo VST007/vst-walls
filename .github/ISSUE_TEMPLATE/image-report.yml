@@ -1,0 +1,41 @@
+name: Report an image
+description: A picture in VST Walls has a rights problem, a wrong credit, or doesn't belong in the app.
+title: "Image report: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public, so please don't include personal details.
+        The app fills in the first three fields for you.
+  - type: input
+    id: image-id
+    attributes:
+      label: Image id
+      placeholder: met-12345
+  - type: input
+    id: image-title
+    attributes:
+      label: Image title
+    validations:
+      required: true
+  - type: input
+    id: image-link
+    attributes:
+      label: Link to the image on the museum's site
+  - type: dropdown
+    id: reason
+    attributes:
+      label: What is wrong?
+      options:
+        - Copyright or license problem
+        - Wrong title, creator or credit
+        - Not suitable for a wallpaper app
+        - Doesn't load or looks broken
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: For a rights problem, say who holds the rights and link to a source if you can.

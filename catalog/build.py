@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""Publish catalog.json and daily.json for VST Walls from the pictures in catalog/pool.json.
+
+The pool is one fixed list. Its first pictures are the launch set, the rest is the reserve. From the weekly start date,
+the next 12 of the reserve come out every 7 days. What is out on a date follows from the date alone, so a missed night
+or a failed run changes nothing, and nothing that is out ever leaves or moves (except ids in blocklist.txt).
+
+Usage:
+    python catalog/build.py --out site                                  launch set only
+    python catalog/build.py --out site --weekly-start 2027-01-04        plus every week released so far
+    python catalog/build.py --out site --weekly-start 2027-01-04 --today 2027-03-01     as it will be on that date
+
+Standard library only. New pictures are added to the pool with collect.py.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import hashlib
+import json
+import re
+import sys
+import urllib.error
+import urllib.request
+from collections import Counter
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Iterable
+
+POOL = Path(__file__).with_name("pool.json")
+LAUNCH = 2000
+PER_WEEK = 12
+DAILY_DAYS = 30
+LOW_RESERVE_WEEKS = 8
+
+LICENSES = {
+    "CC0-1.0": {"label": "CC0 1.0", "url": "https://creativecommons.org/publicdomain/zero/1.0/", "credit_required": False},
+    "PDM-1.0": {"label": "Public domain", "url": "https://creativecommons.org/publicdomain/mark/1.0/", "credit_required": False},
+    "PD-NASA": {"label": "Public domain (NASA)", "url": "https://www.nasa.gov/nasa-brand-center/images-and-media/", "credit_required": False},
+}
+
+
+# --------------------------------------------------------------------------- the pool
+
+@dataclass
+class Pool:
+    launch: int        # how many of the first items are the launch set
+    items: list[dict]  # in the order of release
+
+
+def read_pool(path: Path) -> Pool:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return Pool(data["launch"], data["items"])
+
+
+def write_pool(path: Path, pool: Pool) -> None:
+    """One picture per line, so a change in git shows exactly which pictures it touches."""
+    lines = ",\n".join(json.dumps(e, ensure_ascii=False, separators=(",", ":")) for e in pool.items)
+    path.write_text(f'{{"launch":{pool.launch},"items":[\n{lines}\n]}}\n', encoding="utf-8")
+
+
+def validate(entry: dict) -> list[str]:
+    problems = []
+    if entry["license"] not in LICENSES:
+        problems.append("unknown license")
+    for k in ("image", "thumb", "sourceUrl"):
+        if not str(entry.get(k, "")).startswith("https://"):
+            problems.append(f"{k} is not https")
+    return problems
+
+
+def read_blocklist(path: Path) -> set[str]:
+    """Ids of reported images, one per line. Everything after a # is a comment."""
+    if not path.exists():
+        return set()
+    lines = (line.split("#")[0].strip() for line in path.read_text(encoding="utf-8").splitlines())
+    return {line for line in lines if line}
+
+
+# --------------------------------------------------------------------------- what is out on a date
+
+def released(pool: Pool, start: dt.date | None, today: dt.date) -> list[dict]:
+    """The launch set and every week that has begun, in pool order. Weekly pictures carry their release date.
+    A week is counted by place in the pool, so a blocked picture never moves the others to another week."""
+    out = [dict(e) for e in pool.items[:pool.launch]]
+    if start is None:
+        return out
+    weeks = max(0, (today - start).days // 7 + 1)
+    for i, e in enumerate(pool.items[pool.launch:pool.launch + weeks * PER_WEEK]):
+        out.append({**e, "released": (start + dt.timedelta(weeks=i // PER_WEEK)).isoformat()})
+    return out
+
+
+def daily_pick(date: dt.date, ids: Iterable[str]) -> str | None:
+    """Rendezvous hashing: the id with the smallest hash of 'date|id' wins.
+    Adding or removing a few entries rarely changes other days' picks.
+    The Android app uses the same rule (DailyPick.kt) when daily.json is stale."""
+    best, best_h = None, None
+    for i in ids:
+        h = hashlib.sha256(f"{date.isoformat()}|{i}".encode()).hexdigest()
+        if best_h is None or h < best_h:
+            best, best_h = i, h
+    return best
+
+
+def build_daily(entries: list[dict], start: dt.date, days: int = DAILY_DAYS) -> list[dict]:
+    pool = [e["id"] for e in entries if e["fit"] == "crop"] or [e["id"] for e in entries]
+    return [{"date": (start + dt.timedelta(d)).isoformat(), "id": daily_pick(start + dt.timedelta(d), pool)}
+            for d in range(days)] if pool else []
+
+
+def build(pool: Pool, today: dt.date, start: dt.date | None = None, blocked: Iterable[str] = ()) -> tuple[dict, dict]:
+    blocked = set(blocked)
+    entries = [e for e in released(pool, start, today) if e["id"] not in blocked]
+    broken = [e["id"] for e in entries if validate(e)]
+    if broken:
+        raise ValueError(f"not allowed in the app: {broken[:5]}")
+    catalog = {
+        "version": 1,
+        "generated": today.isoformat(),
+        "licenses": LICENSES,
+        "sources": dict(Counter(e["source"] for e in entries).most_common()),
+        "count": len(entries),
+        "items": entries,
+    }
+    return catalog, {"version": 1, "generated": today.isoformat(), "days": build_daily(entries, today)}
+
+
+# --------------------------------------------------------------------------- the safety check before publishing
+
+def lost_or_moved(live: list[str], new: list[str], blocked: Iterable[str] = ()) -> str | None:
+    """Phones already have the live list. The new one must start with exactly the same pictures."""
+    kept = [i for i in live if i not in set(blocked)]
+    if new[:len(kept)] == kept:
+        return None
+    gone = set(kept) - set(new)
+    return f"{len(gone)} released pictures would disappear, such as {sorted(gone)[:3]}" if gone else "released pictures would move"
+
+
+def live_ids(url: str) -> list[str]:
+    """Ids in the published catalog; empty before the very first publish. Any other problem stops the run."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "VST Walls"}), timeout=60) as r:
+            return [e["id"] for e in json.loads(r.read())["items"]]
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return []
+        raise
+
+
+# --------------------------------------------------------------------------- main
+
+def a_date(text: str) -> dt.date | None:
+    text = text.strip()
+    if not text:
+        return None
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        raise argparse.ArgumentTypeError(f"write the date like 2027-01-04, not {text!r}")
+    return dt.date.fromisoformat(text)
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--out", type=Path, required=True, help="output folder for catalog.json and daily.json")
+    ap.add_argument("--weekly-start", type=a_date, default=None, help="date of the first 12 new pictures; empty = none yet")
+    ap.add_argument("--today", type=a_date, default=None, help="pretend it is this date")
+    ap.add_argument("--live", help="address of the published catalog.json; stop if a picture in it would be lost or moved")
+    ap.add_argument("--pool", type=Path, default=POOL)
+    ap.add_argument("--blocklist", type=Path, default=Path(__file__).with_name("blocklist.txt"))
+    args = ap.parse_args(argv)
+
+    pool, blocked = read_pool(args.pool), read_blocklist(args.blocklist)
+    today = args.today or dt.datetime.now(dt.timezone.utc).date()
+    catalog, daily = build(pool, today, args.weekly_start, blocked)
+    if not catalog["items"]:
+        print("The catalog would be empty; nothing written.", file=sys.stderr)
+        return 1
+    if args.live:
+        problem = lost_or_moved(live_ids(args.live), [e["id"] for e in catalog["items"]], blocked)
+        if problem:
+            print(f"::error::Not published: {problem}. Check WEEKLY_START and catalog/pool.json.", file=sys.stderr)
+            return 1
+
+    args.out.mkdir(parents=True, exist_ok=True)
+    (args.out / "catalog.json").write_text(json.dumps(catalog, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (args.out / "daily.json").write_text(json.dumps(daily, indent=1), encoding="utf-8")
+    weekly = sum("released" in e for e in catalog["items"])
+    left = len(pool.items) - len(released(pool, args.weekly_start, today))
+    print(f"{today}: {catalog['count']} pictures, {weekly} of them weekly; {left // PER_WEEK} weeks left in the reserve")
+    print(f"sources: {catalog['sources']}")
+    if args.weekly_start and left < LOW_RESERVE_WEEKS * PER_WEEK:
+        print(f"::warning::Only {left // PER_WEEK} weeks of new pictures left. Add more, see RELEASING.md.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

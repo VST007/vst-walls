@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and newer. The user's photos stay on the phone; the rotation schedule belongs to this phone. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="photos" />
+        <exclude domain="sharedpref" path="rotation.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="photos" />
+        <exclude domain="sharedpref" path="rotation.xml" />
+    </device-transfer>
+</data-extraction-rules>
