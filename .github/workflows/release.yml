@@ -43,6 +43,13 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # Simulated Android for the tests. Kept between builds: Maven refuses downloads (error 429) when GitHub asks too often.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('app/build.gradle.kts') }}
+          restore-keys: robolectric-
+
       - name: Unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
 
