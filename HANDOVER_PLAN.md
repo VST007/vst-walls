@@ -561,4 +561,4 @@ Asked for by the user: Vignette, Progressive blur, Duotone colors, Ribbed glass 
 - Before Android 12 the preview makes these two from a small copy (`Renderer.drawSimplePreview`). The Blur slider still doesn't show live there.
 - **The Duotone colors count as a change only while Duotone is on** (`WallpaperEditState.look`), or the heart would ask to save a look that is the same.
 - `OldFavoritesTest` holds a favorites file and colors recorded from the app before this change. Never change them to make the test pass.
-- `docs/screenshots/editor.jpg` shows the Style tab without the new chips. It needs a new screenshot from the user's phone.
+- Phone-tested by the user on 16 Dec 2026, all good. `docs/screenshots/editor.jpg` is new and shows the new chips.

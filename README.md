@@ -7,7 +7,7 @@ public domain or CC0 from museums and NASA, and its license and credit travel wi
   <img src="docs/screenshots/today.jpg" width="24%" alt="Today: the picture of the day, a painting of the sea">
   <img src="docs/screenshots/explore.jpg" width="24%" alt="Explore: search, collections, colors and the first pictures">
   <img src="docs/screenshots/picture.jpg" width="24%" alt="An open painting with its title, artist and license">
-  <img src="docs/screenshots/editor.jpg" width="24%" alt="The editor's Style tab with the Duotone filter">
+  <img src="docs/screenshots/editor.jpg" width="24%" alt="The editor's Style tab with the lock screen preview">
 </p>
 
 ## Install
