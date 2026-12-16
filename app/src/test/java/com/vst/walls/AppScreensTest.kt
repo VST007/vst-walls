@@ -143,6 +143,8 @@ class AppScreensTest {
         }
         File(dir, "catalog/catalog.json").writeText("""{"licenses":{},"items":[$items]}""")
         forgetCatalog()
+        // Now, because the view models keep the first test's app, whose folder has the usual catalog.
+        CatalogRepository.get(RuntimeEnvironment.getApplication())
         try {
             ActivityScenario.launch(MainActivity::class.java).use { app ->
                 fun back() {
