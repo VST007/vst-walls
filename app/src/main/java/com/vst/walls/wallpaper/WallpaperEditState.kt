@@ -11,7 +11,17 @@ import kotlinx.serialization.Transient
 enum class FitMode { CROP, BLURRED, GRADIENT }
 
 @Serializable
-enum class WallpaperFilter { ORIGINAL, OLED_NOIR, DUOTONE, FILM_GRAIN }
+enum class WallpaperFilter { ORIGINAL, OLED_NOIR, DUOTONE, FILM_GRAIN, RIBBED_GLASS, GLOW }
+
+/** The color pairs of Duotone: shadows and highlights, as red, green, blue from 0 to 1. Saved by name: never rename one. */
+@Serializable
+enum class DuotoneColors(val dark: List<Float>, val light: List<Float>) {
+    MIDNIGHT(listOf(0.06f, 0.08f, 0.22f), listOf(1f, 0.91f, 0.74f)),
+    FOREST(listOf(0.04f, 0.15f, 0.11f), listOf(0.94f, 0.95f, 0.76f)),
+    PLUM(listOf(0.19f, 0.05f, 0.20f), listOf(1f, 0.82f, 0.74f)),
+    EMBER(listOf(0.21f, 0.05f, 0.04f), listOf(1f, 0.85f, 0.55f)),
+    OCEAN(listOf(0.02f, 0.15f, 0.21f), listOf(0.80f, 0.96f, 0.91f)),
+}
 
 enum class PreviewOverlayMode { LOCK, HOME, OFF }
 
@@ -36,13 +46,24 @@ data class WallpaperEditState(
     val focusX: Float = 0.5f,           // fraction of image width
     val focusY: Float = 0.5f,           // fraction of image height
     val focusSize: Float = 0.3f,        // radius, as a fraction of the image's short side
+    // Everything from here on was added later. Favorites saved before that don't have it, so the defaults must change nothing.
+    val duotoneColors: DuotoneColors = DuotoneColors.MIDNIGHT,
+    val vignette: Boolean = false,
+    val progressiveBlur: Boolean = false,
     @Transient val previewOverlayMode: PreviewOverlayMode = PreviewOverlayMode.OFF, // never exported or saved
 ) {
     /** Everything back to default, except the fit and the preview overlay. */
     fun reset() = WallpaperEditState(fitMode = fitMode, previewOverlayMode = previewOverlayMode)
 
-    /** Only what ends up in the wallpaper. Compare and save this, so the Lock / Home preview never counts as a change. */
-    val look: WallpaperEditState get() = copy(previewOverlayMode = PreviewOverlayMode.OFF)
+    /**
+     * Only what ends up in the wallpaper. Compare and save this, so the Lock / Home preview never counts as a change,
+     * and neither do the Duotone colors while another filter is on.
+     */
+    val look: WallpaperEditState
+        get() = copy(
+            previewOverlayMode = PreviewOverlayMode.OFF,
+            duotoneColors = if (selectedFilter == WallpaperFilter.DUOTONE) duotoneColors else DuotoneColors.MIDNIGHT,
+        )
 
     /** Switches the fit and puts the image back at that fit's starting size and place. */
     fun withFit(mode: FitMode) = copy(fitMode = mode, zoom = 1f, offsetX = 0f, offsetY = 0f)

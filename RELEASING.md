@@ -4,8 +4,8 @@
 
 The first 12 weekly pictures come out on **21 Dec 2026**. The app and the release notes promise new ones every week, so in this order:
 
-1. Make the repo public and turn on the nightly catalog (below). Before 21 Dec 2026 the published list holds 1,999 pictures.
-2. From 21 Dec 2026: run Nightly catalog and check that the published list has 2,011 pictures, 12 of them with `"released":"2026-12-21"`.
+1. Make the repo public and turn on the nightly catalog (below). Before 21 Dec 2026 the published list holds 2,000 pictures.
+2. From 21 Dec 2026: run Nightly catalog and check that the published list has 2,012 pictures, 12 of them with `"released":"2026-12-21"`.
 3. Only then: tag, test the draft's APK and publish, as in "Every release".
 
 ## Once: the signing key

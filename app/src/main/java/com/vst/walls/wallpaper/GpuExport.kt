@@ -19,13 +19,13 @@ import java.time.Duration
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 object GpuExport {
     /** A new bitmap that can be drawn on, or null if the GPU couldn't do it. Call it off the main thread. */
-    fun filter(src: Bitmap, filter: WallpaperFilter): Bitmap? =
-        runCatching { draw(src, filter) }
+    fun filter(src: Bitmap, filter: WallpaperFilter, colors: DuotoneColors): Bitmap? =
+        runCatching { draw(src, filter, colors) }
             .onFailure { Log.w("GpuExport", "Using the simple filter instead", it) }
             .getOrNull()
 
-    private fun draw(src: Bitmap, filter: WallpaperFilter): Bitmap {
-        val effect = checkNotNull(FilterShaders().effect(filter, src.width)) { "nothing to do" }
+    private fun draw(src: Bitmap, filter: WallpaperFilter, colors: DuotoneColors): Bitmap {
+        val effect = checkNotNull(FilterShaders().effect(filter, colors, src.width)) { "nothing to do" }
         val usage = HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE or HardwareBuffer.USAGE_GPU_COLOR_OUTPUT
         return ImageReader.newInstance(src.width, src.height, PixelFormat.RGBA_8888, 1, usage).use { reader ->
             drawInto(reader, src, effect).use { image ->

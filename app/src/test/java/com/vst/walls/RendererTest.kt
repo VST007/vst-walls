@@ -6,12 +6,14 @@ import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.RenderEffect
 import android.media.ImageReader
+import com.vst.walls.wallpaper.DuotoneColors
 import com.vst.walls.wallpaper.FitMode
 import com.vst.walls.wallpaper.FilterShaders
 import com.vst.walls.wallpaper.FocusZone
 import com.vst.walls.wallpaper.GpuExport
 import com.vst.walls.wallpaper.PreviewEffects
 import com.vst.walls.wallpaper.Renderer
+import com.vst.walls.wallpaper.RibbedGlass
 import com.vst.walls.wallpaper.SceneAnalysis
 import com.vst.walls.wallpaper.SceneAssets
 import com.vst.walls.wallpaper.WallpaperEditState
@@ -47,12 +49,18 @@ class RendererTest {
     private fun scene(image: Bitmap) =
         SceneAssets.build(image, outW, outH)
 
+    /** What the editor draws on a phone before Android 12. */
     private fun preview(scene: SceneAssets, w: Int, h: Int, e: WallpaperEditState): Bitmap =
         Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {
             val canvas = Canvas(it)
-            Renderer.withFilterColors(canvas, w, h, e.selectedFilter) { Renderer.drawScene(canvas, scene, w, h, e) }
+            if (e.selectedFilter == WallpaperFilter.RIBBED_GLASS) {
+                RibbedGlass.draw(canvas, w, h) { Renderer.drawSimplePreview(canvas, scene, w, h, e) }
+            } else {
+                Renderer.drawSimplePreview(canvas, scene, w, h, e)
+            }
             if (e.selectedFilter == WallpaperFilter.FILM_GRAIN) Renderer.drawGrain(canvas, w, h)
             Renderer.drawFocus(canvas, scene, w, h, e)
+            Renderer.drawVignette(canvas, w, h, e)
             Renderer.drawDim(Canvas(it), w, h, e)
         }
 
@@ -143,16 +151,16 @@ class RendererTest {
     fun shadersLookLikeTheSimpleFilters() {
         val s = scene(picture(1600))
         val src = Renderer.render(s, outW, outH, WallpaperEditState())
-        (WallpaperFilter.entries - WallpaperFilter.ORIGINAL).forEach { filter ->
+        listOf(WallpaperFilter.OLED_NOIR, WallpaperFilter.DUOTONE, WallpaperFilter.FILM_GRAIN).forEach { filter ->
             // The export's shader alone, then the preview's blur and shader together.
             val sharp = WallpaperEditState(selectedFilter = filter)
 val limit = if (filter == WallpaperFilter.OLED_NOIR) 8.0 else 5.0 // the shaders are curves, the simple versions straight lines
             assertSameLook(
-                "$filter", onGpu(src, FilterShaders().effect(filter, outW)!!), Renderer.render(s, outW, outH, sharp, gpu = false), limit,
+                "$filter", onGpu(src, FilterShaders().effect(filter, DuotoneColors.MIDNIGHT, outW)!!), Renderer.render(s, outW, outH, sharp, gpu = false), limit,
             )
             val soft = sharp.copy(blur = 0.5f)
             assertSameLook(
-                "$filter with blur", onGpu(src, PreviewEffects().create(soft, outW, outW.toFloat())!!),
+                "$filter with blur", onGpu(src, PreviewEffects().create(soft, outW, outW.toFloat(), outH.toFloat())!!),
                 Renderer.render(s, outW, outH, soft, gpu = false), limit,
             )
         }
@@ -161,7 +169,7 @@ val limit = if (filter == WallpaperFilter.OLED_NOIR) 8.0 else 5.0 // the shaders
     /** Catches swapped color channels, in the shader or in onGpu(). */
     @Test @Config(sdk = [35])
     fun duotoneGoesFromBlueShadowsToWarmHighlights() {
-        val duotone = FilterShaders().effect(WallpaperFilter.DUOTONE, 64)!!
+        val duotone = FilterShaders().effect(WallpaperFilter.DUOTONE, DuotoneColors.MIDNIGHT, 64)!!
         fun of(color: Int) =
             onGpu(Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }, duotone).getPixel(32, 32)
         assertTrue(Color.blue(of(Color.BLACK)) > Color.red(of(Color.BLACK)) + 30)
@@ -171,7 +179,7 @@ val limit = if (filter == WallpaperFilter.OLED_NOIR) 8.0 else 5.0 // the shaders
     @Test @Config(sdk = [35])
     fun noirShaderMakesPureBlack() {
         val dark = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(16, 17, 20)) }
-        val noir = FilterShaders().effect(WallpaperFilter.OLED_NOIR, 64)!!
+        val noir = FilterShaders().effect(WallpaperFilter.OLED_NOIR, DuotoneColors.MIDNIGHT, 64)!!
         assertEquals(Color.BLACK, onGpu(dark, noir).getPixel(32, 32))
     }
 
@@ -214,6 +222,143 @@ val limit = if (filter == WallpaperFilter.OLED_NOIR) 8.0 else 5.0 // the shaders
         val s = scene(picture(1600))
         // The picture is 360 px tall, from y = 420 to 780.
         assertEquals(Renderer.render(s, outW, outH, e).getPixel(270, 400), Renderer.render(s, outW, outH, focused).getPixel(270, 400))
+    }
+
+    // ---- Vignette, progressive blur, Duotone colors, ribbed glass and glow
+
+    /** Bright lights on a dark, striped background: shows what a smooth picture would hide. */
+    private fun night(w: Int): Bitmap {
+        val h = w * 3 / 4
+        val px = IntArray(w * h) { i ->
+            val x = (i % w).toFloat() / w
+            val y = (i / w).toFloat() / h
+            val light = (x * 12 % 1 - 0.5f).let { it * it } + (y * 9 % 1 - 0.5f).let { it * it } < 0.04f
+            if (light) Color.rgb(250, 235, 200) else Color.rgb(20, 30, (40 + 60 * y).toInt())
+        }
+        return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
+    }
+
+    private val everyFilterWithBoth = WallpaperFilter.entries.map {
+        WallpaperEditState(selectedFilter = it, vignette = true, progressiveBlur = true, duotoneColors = DuotoneColors.PLUM)
+    }
+
+    @Test
+    fun simplePreviewMatchesTheWallpaperWithVignetteAndProgressiveBlurInEveryFilter() {
+        everyFilterWithBoth.forEach { e ->
+            val limit = if (e.selectedFilter == WallpaperFilter.FILM_GRAIN) 8.0 else 2.5
+            assertSameLook("$e", preview(scene(picture(800)), 180, 400, e), Renderer.render(scene(picture(1600)), outW, outH, e, gpu = false), limit)
+        }
+    }
+
+    /** The live preview of Android 12 and newer against the finished wallpaper, with a picture full of edges. */
+    @Test @Config(sdk = [35])
+    fun livePreviewMatchesTheWallpaperForEveryNewEffect() {
+        val s = scene(night(1600))
+        val plain = WallpaperEditState()
+        listOf(
+            plain.copy(progressiveBlur = true),
+            plain.copy(progressiveBlur = true, blur = 0.3f),
+            plain.copy(selectedFilter = WallpaperFilter.GLOW),
+            plain.copy(selectedFilter = WallpaperFilter.GLOW, progressiveBlur = true, blur = 0.2f),
+            plain.copy(selectedFilter = WallpaperFilter.DUOTONE, duotoneColors = DuotoneColors.OCEAN, progressiveBlur = true),
+            plain.copy(selectedFilter = WallpaperFilter.RIBBED_GLASS, progressiveBlur = true),
+        ).forEach { e ->
+            val drawn = Renderer.render(s, outW, outH, plain)
+            val effects = PreviewEffects().create(e, outW, outW.toFloat(), outH.toFloat())!!
+            var live = onGpu(drawn, effects)
+            if (e.selectedFilter == WallpaperFilter.RIBBED_GLASS) {
+                val inside = live
+                live = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(live)
+                RibbedGlass.draw(canvas, outW, outH) { canvas.drawBitmap(inside, 0f, 0f, null) }
+            }
+            val limit = if (e.selectedFilter == WallpaperFilter.DUOTONE) 8.0 else 2.5 // curve against straight line
+            assertSameLook("$e", live, Renderer.render(s, outW, outH, e, gpu = false), limit)
+        }
+    }
+
+    private fun difference(a: Bitmap, b: Bitmap, rows: IntRange, columns: IntRange = 0 until outW) =
+        rows.step(3).flatMap { y ->
+            columns.step(3).map { x -> abs(Color.green(a.getPixel(x, y)) - Color.green(b.getPixel(x, y))) }
+        }.average()
+
+    @Test
+    fun everyNewEffectShowsAndOnlyWhereItShould() {
+        val s = scene(night(1600))
+        val plain = WallpaperEditState()
+        fun render(e: WallpaperEditState) = Renderer.render(s, outW, outH, e, gpu = false)
+        val original = render(plain)
+
+        val vignette = render(plain.copy(vignette = true))
+        assertEquals("the middle stays", original.getPixel(270, 600), vignette.getPixel(270, 600))
+        assertTrue(Color.blue(vignette.getPixel(2, 2)) < 0.45 * Color.blue(original.getPixel(2, 2)))
+
+        val soft = render(plain.copy(progressiveBlur = true))
+        assertEquals("the top stays sharp", 0.0, difference(original, soft, 0 until 355), 0.0)
+        val (middle, bottom) = difference(original, soft, 480 until 600) to difference(original, soft, 1080 until 1200)
+        assertTrue("softer toward the bottom: $middle, $bottom", middle > 1 && bottom > 2 * middle)
+
+        val ribs = render(plain.copy(selectedFilter = WallpaperFilter.RIBBED_GLASS))
+        assertTrue(difference(original, ribs, 0 until outH) > 8)
+
+        val glow = render(plain.copy(selectedFilter = WallpaperFilter.GLOW))
+        var brighter = 0
+        for (y in 0 until outH step 5) for (x in 0 until outW step 5) {
+            val (a, b) = Color.green(original.getPixel(x, y)) to Color.green(glow.getPixel(x, y))
+            assertTrue("glow never darkens", b >= a - 1)
+            if (b > a + 8) brighter++
+        }
+        assertTrue("only $brighter points glow", brighter > 1000)
+        val dark = scene(Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(90, 60, 30)) })
+        assertEquals(
+            "a dark picture has nothing to glow", Renderer.render(dark, outW, outH, plain).getPixel(270, 600),
+            Renderer.render(dark, outW, outH, plain.copy(selectedFilter = WallpaperFilter.GLOW)).getPixel(270, 600),
+        )
+    }
+
+    @Test
+    fun vignetteIsAlsoOverTheFocusAndDimIsLast() {
+        val s = scene(picture(1600))
+        val e = FocusZone.turnOn(WallpaperEditState(), 1600, 1200, outW, outH).copy(focusSize = 1f)
+        val without = Renderer.render(s, outW, outH, e).getPixel(5, 600)
+        val with = Renderer.render(s, outW, outH, e.copy(vignette = true)).getPixel(5, 600)
+        assertTrue(Color.green(with) < 0.9 * Color.green(without))
+    }
+
+    @Test
+    fun ribsCoverTheWholeWidthAndNeverLookOutsideThePicture() {
+        listOf(64, 180, 393, 540, 1080, 1440).forEach { w ->
+            assertEquals(0, RibbedGlass.left(0, w))
+            assertEquals(w, RibbedGlass.left(RibbedGlass.RIBS, w))
+            for (rib in 0 until RibbedGlass.RIBS) {
+                val width = RibbedGlass.left(rib + 1, w) - RibbedGlass.left(rib, w)
+                assertTrue(RibbedGlass.source(rib, w) in 0f..(w - RibbedGlass.SQUEEZE * width))
+            }
+        }
+        val out = Renderer.render(
+            scene(picture(1600)), outW, outH, WallpaperEditState(selectedFilter = WallpaperFilter.RIBBED_GLASS),
+        )
+        for (x in 0 until outW) assertEquals("column $x", 255, Color.alpha(out.getPixel(x, 600)))
+    }
+
+    /** Black and white become exactly the pair's two colors, in the shader and in the simple version. */
+    @Test @Config(sdk = [35])
+    fun everyDuotonePairHasItsColors() {
+        val shaders = FilterShaders()
+        DuotoneColors.entries.forEach { pair ->
+            mapOf(Color.BLACK to pair.dark, Color.WHITE to pair.light).forEach { (from, to) ->
+                val flat = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).apply { eraseColor(from) }
+                val e = WallpaperEditState(selectedFilter = WallpaperFilter.DUOTONE, duotoneColors = pair)
+                listOf(
+                    onGpu(flat, shaders.effect(WallpaperFilter.DUOTONE, pair, 64)!!).getPixel(32, 32),
+                    Renderer.render(scene(flat), outW, outH, e, gpu = false).getPixel(270, 600),
+                ).forEach {
+                    assertEquals("$pair red", to[0] * 255, Color.red(it).toFloat(), 2f)
+                    assertEquals("$pair green", to[1] * 255, Color.green(it).toFloat(), 2f)
+                    assertEquals("$pair blue", to[2] * 255, Color.blue(it).toFloat(), 2f)
+                }
+            }
+        }
     }
 
     @Test

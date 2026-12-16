@@ -27,7 +27,8 @@ Each release lists the APK's SHA-256, so you can check that your download is the
   collections and a color filter. Pictures grow and fade in as you scroll, unless animations are off in the phone's settings.
   Open one and tap it to see it alone and zoom in.
 - **Editor:** pinch, twist and drag; crop or gradient fade; blur, dim, contrast and saturation.
-  Filters (OLED Noir, Duotone, Film grain), a focus circle that stays sharp, and a Lock / Home screen preview.
+  Filters (OLED Noir, Duotone in five color pairs, Film grain, Ribbed glass, Glow), a focus circle that stays sharp, a vignette,
+  a blur that grows toward the bottom, and a Lock / Home screen preview.
 - **Favorites:** the heart keeps a picture together with your look.
 - **Auto-rotation:** the daily pick or your favorites, changed by itself.
 - **Your own photos:** the same editor for them. They never leave your phone.

@@ -23,9 +23,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -59,7 +63,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -71,6 +77,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -88,11 +95,13 @@ import com.vst.walls.ui.theme.Muted
 import com.vst.walls.ui.theme.Paper
 import com.vst.walls.ui.theme.SpaceGrotesk
 import com.vst.walls.ui.theme.Surface
+import com.vst.walls.wallpaper.DuotoneColors
 import com.vst.walls.wallpaper.FitMode
 import com.vst.walls.wallpaper.FocusZone
 import com.vst.walls.wallpaper.PreviewEffects
 import com.vst.walls.wallpaper.PreviewOverlayMode
 import com.vst.walls.wallpaper.Renderer
+import com.vst.walls.wallpaper.RibbedGlass
 import com.vst.walls.wallpaper.SceneAnalysis
 import com.vst.walls.wallpaper.SceneAssets
 import com.vst.walls.wallpaper.ScreenSize
@@ -341,14 +350,22 @@ private fun Preview(
                 failed -> Text("Couldn't load the image", color = Muted, modifier = Modifier.padding(16.dp))
                 scene == null -> CircularProgressIndicator(color = Amber)
                 else -> {
-                    // Same order as Renderer.render(): scene and tone, blur, filter, focus, dim.
-                    // Live blur shows on Android 12+; older phones still get it in the saved wallpaper.
+                    // Same order as Renderer.render(): scene and tone, blur, filter, focus, vignette, dim.
+                    // The Blur slider shows live on Android 12+; older phones still get it in the saved wallpaper.
                     val effects = remember { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PreviewEffects() else null }
                     Canvas(
-                        Modifier.fillMaxSize().graphicsLayer {
+                        Modifier.fillMaxSize().drawWithContent {
+                            if (edit.selectedFilter == WallpaperFilter.RIBBED_GLASS) {
+                                drawIntoCanvas {
+                                    RibbedGlass.draw(it.nativeCanvas, size.width.toInt(), size.height.toInt()) { drawContent() }
+                                }
+                            } else {
+                                drawContent()
+                            }
+                        }.graphicsLayer {
                             clip = true
                             if (effects != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                                renderEffect = effects.create(edit, screenW, size.width)?.asComposeRenderEffect()
+                                renderEffect = effects.create(edit, screenW, size.width, size.height)?.asComposeRenderEffect()
                             }
                         },
                     ) {
@@ -358,9 +375,7 @@ private fun Preview(
                             if (effects != null) {
                                 Renderer.drawScene(canvas, scene, w, h, edit)
                             } else {
-                                Renderer.withFilterColors(canvas, w, h, edit.selectedFilter) {
-                                    Renderer.drawScene(canvas, scene, w, h, edit)
-                                }
+                                Renderer.drawSimplePreview(canvas, scene, w, h, edit)
                             }
                         }
                     }
@@ -372,6 +387,7 @@ private fun Preview(
                                 Renderer.drawGrain(it.nativeCanvas, w, h)
                             }
                             Renderer.drawFocus(it.nativeCanvas, scene, w, h, edit)
+                            Renderer.drawVignette(it.nativeCanvas, w, h, edit)
                             Renderer.drawDim(it.nativeCanvas, w, h, edit)
                         }
                     }
@@ -491,7 +507,13 @@ private fun StyleControls(
                 ChoiceChip(f.label, edit.selectedFilter == f) { edit = edit.copy(selectedFilter = f) }
             }
         }
-        Row(Modifier.padding(horizontal = 20.dp)) {
+        if (edit.selectedFilter == WallpaperFilter.DUOTONE) {
+            DuotoneDots(edit.duotoneColors) { edit = edit.copy(duotoneColors = it) }
+        }
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             ChoiceChip("Radial focus", edit.focusEnabled, enabled = scene != null) {
                 val image = scene?.image ?: return@ChoiceChip
                 if (edit.focusEnabled) {
@@ -501,6 +523,8 @@ private fun StyleControls(
                     moveFocus.value = true
                 }
             }
+            ChoiceChip("Vignette", edit.vignette) { edit = edit.copy(vignette = !edit.vignette) }
+            ChoiceChip("Progressive blur", edit.progressiveBlur) { edit = edit.copy(progressiveBlur = !edit.progressiveBlur) }
         }
         if (edit.focusEnabled) {
             Row(
@@ -516,12 +540,53 @@ private fun StyleControls(
     }
 }
 
+/**
+ * The color pairs of Duotone, half shadow and half highlight. Only as high as the dots look, so the Style tab never gets
+ * higher than Adjust; Compose still lets a finger hit them from further away.
+ */
+@Composable
+private fun DuotoneDots(selected: DuotoneColors, onChoose: (DuotoneColors) -> Unit) {
+    Row(
+        Modifier.padding(horizontal = 20.dp).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        DuotoneColors.entries.forEach { colors ->
+            Canvas(
+                Modifier
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .selectable(colors == selected, role = Role.RadioButton) { onChoose(colors) }
+                    .semantics { contentDescription = "Duotone colors: ${colors.label}" },
+            ) {
+                val dot = 8.dp.toPx()
+                val corner = Offset(center.x - dot, center.y - dot)
+                val (dark, light) = listOf(colors.dark, colors.light).map { (r, g, b) -> Color(r, g, b) }
+                drawArc(dark, 135f, 180f, useCenter = true, topLeft = corner, size = Size(2 * dot, 2 * dot))
+                drawArc(light, 315f, 180f, useCenter = true, topLeft = corner, size = Size(2 * dot, 2 * dot))
+                drawCircle(Line, dot, style = Stroke(1.dp.toPx()))
+                if (colors == selected) drawCircle(Amber, 11.dp.toPx(), style = Stroke(2.dp.toPx()))
+            }
+        }
+    }
+}
+
+private val DuotoneColors.label: String
+    get() = when (this) {
+        DuotoneColors.MIDNIGHT -> "Midnight"
+        DuotoneColors.FOREST -> "Forest"
+        DuotoneColors.PLUM -> "Plum"
+        DuotoneColors.EMBER -> "Ember"
+        DuotoneColors.OCEAN -> "Ocean"
+    }
+
 private val WallpaperFilter.label: String
     get() = when (this) {
         WallpaperFilter.ORIGINAL -> "Original"
         WallpaperFilter.OLED_NOIR -> "OLED Noir"
         WallpaperFilter.DUOTONE -> "Duotone"
         WallpaperFilter.FILM_GRAIN -> "Film grain"
+        WallpaperFilter.RIBBED_GLASS -> "Ribbed glass"
+        WallpaperFilter.GLOW -> "Glow"
     }
 
 private fun amountLabel(v: Float) = if (v < 0.005f) "Off" else "${(v * 100).roundToInt()}%"

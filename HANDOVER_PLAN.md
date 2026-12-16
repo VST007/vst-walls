@@ -131,7 +131,8 @@ Chat 1 creates `wallpaper/WallpaperEditState.kt` with **all** fields, so later c
 
 ```kotlin
 @Serializable enum class FitMode { CROP, BLURRED, GRADIENT }
-@Serializable enum class WallpaperFilter { ORIGINAL, OLED_NOIR, DUOTONE, FILM_GRAIN }
+@Serializable enum class WallpaperFilter { ORIGINAL, OLED_NOIR, DUOTONE, FILM_GRAIN, RIBBED_GLASS, GLOW }
+@Serializable enum class DuotoneColors { MIDNIGHT, FOREST, PLUM, EMBER, OCEAN }   // each with a dark and a light color
 enum class PreviewOverlayMode { LOCK, HOME, OFF }
 
 @Serializable
@@ -151,6 +152,10 @@ data class WallpaperEditState(
     val focusX: Float = 0.5f,           // fraction of image width
     val focusY: Float = 0.5f,           // fraction of image height
     val focusSize: Float = 0.3f,        // radius, as a fraction of the image's short side
+    // Added on 16 Dec 2026. Older favorites don't have these, so the defaults must change nothing.
+    val duotoneColors: DuotoneColors = DuotoneColors.MIDNIGHT,
+    val vignette: Boolean = false,
+    val progressiveBlur: Boolean = false,
     @Transient val previewOverlayMode: PreviewOverlayMode = PreviewOverlayMode.OFF, // used from Chat 4; never exported or saved
 )
 ```
@@ -168,10 +173,11 @@ Same order in preview and export. Later chats fill in their step and must not re
 1. **Scene**: fit background, then the image with its transform.
 2. **Tone**: saturation, then contrast around mid-grey, as one `ColorMatrix`, applied by a `saveLayer` paint inside `drawScene`
    (works on every Android version).
-3. **Blur**: RenderEffect in the preview (API 31+), `blurWhole` in the export.
+3. **Blur**: RenderEffect in the preview (API 31+), `blurWhole` in the export. Then **progressive blur**, on top of it.
 4. **Filter** (Chat 4).
 5. **Focus zone** (Chat 4): a second copy of steps 1-2 only (sharp, unfiltered), masked to the zone with a soft edge, drawn over the result.
-6. **Dim**: black at `dim` opacity over everything. Last, so it darkens predictably and stays readable behind icons.
+6. **Vignette**: over the focus too, so a circle near an edge doesn't leave a bright hole.
+7. **Dim**: black at `dim` opacity over everything. Last, so it darkens predictably and stays readable behind icons.
 
 Overlays (Chat 4) are separate composables above the preview canvas and never enter `Renderer`.
 
@@ -182,7 +188,8 @@ In the preview, read the state inside `Canvas {}` and `graphicsLayer {}` lambdas
 - Top bar, then the preview (as large as fits), then small tabs (two until Chat 4 adds Style) with **one group showing at a time**, then Set wallpaper pinned at the bottom.
 - **Fit:** fit chips (scrollable row, styled like `ExploreScreen`'s `FilterChip`s), Rotate 90.
 - **Adjust:** Blur, Dim, Contrast, Saturation.
-- **Style** (Chat 4; don't show an empty tab before then): filter chips, Radial focus.
+- **Style** (Chat 4; don't show an empty tab before then): filter chips; the Duotone color dots, only while Duotone is on;
+  Radial focus, Vignette and Progressive blur; the Move switch, only while Radial focus is on. Never higher than Adjust, or the preview jumps.
 - Reset is a text button in the top bar. Home / Lock / Both moves to a small bottom sheet that opens from Set wallpaper.
 - The preview keeps the same size when switching tabs, so it never jumps.
 
@@ -537,5 +544,21 @@ The signing secrets must be added to that repo too. The order of the release is 
   in Explore but never in Today. The README and the release notes now say so.
 - 150 pictures in the pool have no creator in the museum's record.
 - All files and the whole git history were checked again: no keys, tokens or passwords except the public test key.
-- Blocked `rijks-20020971` (Suzanne Perlman, 1959): marked CC0, but too recent to be sure. So the launch list has 1,999 pictures.
+- Blocked `rijks-20020971` (Suzanne Perlman, 1959): marked CC0, but too recent to be sure. The last reserve picture (`nga-35088`)
+  took its place in `pool.json`, so the launch list has exactly 2,000 pictures and the last reserve week has 11. This was possible
+  only because no catalog had been published yet. From now on: never reorder or remove lines.
 - The search hint says "aurora" instead of "nebula", which found nothing. `HANDOFF.md`, the old project history, is gone.
+
+### Five more effects before 1.0.0 (16 Dec 2026)
+
+Asked for by the user: Vignette, Progressive blur, Duotone colors, Ribbed glass and Glow. Nothing else was added, and no slider or tab.
+
+- `wallpaper/Effects.kt` holds the numbers of each look. `Renderer` and `PreviewEffects` (in `Filters.kt`) draw them.
+- **None of the new effects needs a shader**, so all of them reach the finished wallpaper the same way on every phone. Only Duotone still uses its old one.
+- **Ribbed glass** is plain canvas drawing, in the preview too: the editor draws the finished layer once for each of the 16 ribs.
+- **Progressive blur** is three softer and softer copies, each fading in further down, not one copy that fades in: that would look like a double image.
+- **Glow** is made from a copy 360 px wide, about the size of the preview, so small stars glow as much in the preview as in the wallpaper.
+- Before Android 12 the preview makes these two from a small copy (`Renderer.drawSimplePreview`). The Blur slider still doesn't show live there.
+- **The Duotone colors count as a change only while Duotone is on** (`WallpaperEditState.look`), or the heart would ask to save a look that is the same.
+- `OldFavoritesTest` holds a favorites file and colors recorded from the app before this change. Never change them to make the test pass.
+- `docs/screenshots/editor.jpg` shows the Style tab without the new chips. It needs a new screenshot from the user's phone.
