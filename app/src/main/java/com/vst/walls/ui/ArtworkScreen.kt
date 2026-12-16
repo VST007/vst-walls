@@ -43,11 +43,13 @@ import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
@@ -94,6 +96,7 @@ import kotlin.math.roundToInt
  *
  * @param eyebrow small amber line above the title; leave empty to show only the license.
  * @param onBack shows a back button instead of the app name, and lets a tap open the picture alone.
+ * @param onViewing called when the picture is shown alone (true) and when its card is back (false).
  * @param onFavorite shows a heart next to the back button. Today has none: its layout stays as it is.
  */
 @Composable
@@ -106,19 +109,22 @@ fun ArtworkScreen(
     onBack: (() -> Unit)? = null,
     favorite: Boolean = false,
     onFavorite: (() -> Unit)? = null,
+    onViewing: (Boolean) -> Unit = {},
 ) {
     var showInfo by remember { mutableStateOf(false) }
     // Not null while the picture is shown alone (Explore only): the card and back button are hidden then.
     val viewer = remember(item) { mutableStateOf<ViewerState?>(null) }
     val viewing by remember(viewer) { derivedStateOf { viewer.value != null } }
     val card = RoundedCornerShape(20.dp)
+    val tellViewing by rememberUpdatedState(onViewing)
+    LaunchedEffect(viewing) { tellViewing(viewing) }
 
     // Registered after AppRoot's handler, so it goes first: Back leaves the viewer, the next Back the artwork.
     BackHandler(enabled = viewing) { viewer.value = null }
 
     Box(Modifier.fillMaxSize().clipToBounds()) {
         if (onBack != null) {
-            ZoomablePicture(item, viewer)
+            ZoomablePicture(item, viewer, viewing)
             // Keeps the white status bar icons readable on pale pictures.
             Box(
                 Modifier
@@ -246,7 +252,7 @@ internal fun pictureRequest(item: CatalogItem) =
  * another tap brings the card back.
  */
 @Composable
-private fun ZoomablePicture(item: CatalogItem, viewer: MutableState<ViewerState?>) {
+private fun ZoomablePicture(item: CatalogItem, viewer: MutableState<ViewerState?>, viewing: Boolean) {
     // From the catalog; if it doesn't know the size, from the picture once loaded.
     var imageSize by remember(item) { mutableStateOf(IntSize(item.width, item.height)) }
     fun fit(viewW: Int, viewH: Int) = CoverFit.of(imageSize.width, imageSize.height, viewW, viewH)
@@ -270,9 +276,10 @@ private fun ZoomablePicture(item: CatalogItem, viewer: MutableState<ViewerState?
                         if (viewer.value == null) fit(size.width, size.height).start(item.focusX, item.focusY) else null
                 }
             }
-            .pointerInput(item) {
+            .pointerInput(item, viewing) {
+                // While the card is showing, a drag belongs to the pager, which goes to the next picture.
+                if (!viewing) return@pointerInput
                 detectTransformGestures { centroid, pan, zoom, _ ->
-                    // Does nothing while the card is showing.
                     viewer.value?.let {
                         viewer.value =
                             fit(size.width, size.height).move(it, centroid.x, centroid.y, pan.x, pan.y, zoom)
