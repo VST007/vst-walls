@@ -2,6 +2,8 @@ package com.vst.walls
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -60,8 +62,14 @@ class AppScreensTest {
         )
     }
 
-    private fun waitFor(what: SemanticsMatcher) =
+    private fun waitFor(what: SemanticsMatcher) = try {
         compose.waitUntil(30_000) { compose.onAllNodes(what).fetchSemanticsNodes().isNotEmpty() }
+    } catch (e: ComposeTimeoutException) {
+        // There is no local build, so the build log has to say what was on the screen instead.
+        val texts = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).fetchSemanticsNodes()
+            .map { it.config[SemanticsProperties.Text].joinToString() }
+        throw AssertionError("Waited for ${what.description}, but the screen shows $texts", e)
+    }
 
     @Test @Config(qualifiers = "w411dp-h891dp-port")
     fun `phone`() = walkThrough(sideways = false)
