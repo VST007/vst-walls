@@ -562,3 +562,4 @@ Asked for by the user: Vignette, Progressive blur, Duotone colors, Ribbed glass 
 - **The Duotone colors count as a change only while Duotone is on** (`WallpaperEditState.look`), or the heart would ask to save a look that is the same.
 - `OldFavoritesTest` holds a favorites file and colors recorded from the app before this change. Never change them to make the test pass.
 - Phone-tested by the user on 16 Dec 2026, all good. `docs/screenshots/editor.jpg` is new and shows the new chips.
+- The README has downloads and release badges (shields.io). They show an error until the repo is public and 1.0.0 is published.

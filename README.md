@@ -1,5 +1,7 @@
 # VST Walls
 
+[![Downloads](https://img.shields.io/github/downloads/VST007/vst-walls/total)](https://github.com/VST007/vst-walls/releases) [![Latest release](https://img.shields.io/github/v/release/VST007/vst-walls)](https://github.com/VST007/vst-walls/releases/latest)
+
 A free, open-source Android wallpaper app from the VelianSpeaksTech channel. Every image is
 public domain or CC0 from museums and NASA, and its license and credit travel with it.
 
