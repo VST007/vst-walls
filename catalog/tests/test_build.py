@@ -145,9 +145,16 @@ def test_every_picture_in_the_pool_is_allowed_and_complete(real):
     assert all(e["title"] and e["aspect"] > 0 for e in real.items)
 
 
+def test_the_launch_shows_exactly_2000_pictures(real):
+    """Without the blocklist, so blocking a reported picture later doesn't stop the nightly job."""
+    start = dt.date(2026, 12, 21)
+    assert "rijks-20020971" not in {e["id"] for e in real.items}  # blocked before the first publish, and replaced
+    assert [build.build(real, start + dt.timedelta(n), start)[0]["count"] for n in (-1, 0)] == [2000, 2012]
+
+
 def test_the_reserve_lasts_a_year_and_every_week_is_mixed(real):
     reserve = real.items[real.launch:]
-    assert real.launch == build.LAUNCH and len(reserve) >= 52 * build.PER_WEEK
+    assert real.launch == build.LAUNCH and len(reserve) >= 52 * build.PER_WEEK - 1  # its last picture went into the launch set
     for i in range(0, len(reserve), build.PER_WEEK):
         week = reserve[i:i + build.PER_WEEK]
         assert len({e["source"] for e in week}) >= 4, i

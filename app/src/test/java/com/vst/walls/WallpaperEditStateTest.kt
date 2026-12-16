@@ -1,5 +1,6 @@
 package com.vst.walls
 
+import com.vst.walls.wallpaper.DuotoneColors
 import com.vst.walls.wallpaper.FitMode
 import com.vst.walls.wallpaper.PreviewOverlayMode
 import com.vst.walls.wallpaper.WallpaperEditState
@@ -15,6 +16,7 @@ class WallpaperEditStateTest {
         fitMode = FitMode.BLURRED, zoom = 2f, rotation = 33f, offsetX = 0.1f, offsetY = -0.2f,
         blur = 0.4f, dim = 0.3f, contrast = 1.2f, saturation = 0.5f,
         selectedFilter = WallpaperFilter.DUOTONE, focusEnabled = true, focusX = 0.2f, focusY = 0.7f, focusSize = 0.6f,
+        duotoneColors = DuotoneColors.EMBER, vignette = true, progressiveBlur = true,
         previewOverlayMode = PreviewOverlayMode.LOCK,
     )
 
@@ -38,6 +40,12 @@ class WallpaperEditStateTest {
     fun thePreviewOverlayIsNotPartOfTheLook() {
         assertEquals(edited.look, edited.copy(previewOverlayMode = PreviewOverlayMode.HOME).look)
         assertEquals(edited.copy(previewOverlayMode = PreviewOverlayMode.OFF), edited.look)
+    }
+
+    @Test
+    fun theDuotoneColorsCountOnlyWhileDuotoneIsOn() {
+        assertEquals(DuotoneColors.EMBER, edited.look.duotoneColors)
+        assertEquals(WallpaperEditState(), WallpaperEditState(duotoneColors = DuotoneColors.EMBER).look)
     }
 
     @Test

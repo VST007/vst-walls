@@ -79,13 +79,28 @@ class AppScreensTest {
             val size = preview.getUnclippedBoundsInRoot()
 
             compose.onNodeWithText("Style").performClick()
-            listOf("OLED Noir", "Duotone", "Film grain", "Original").forEach {
+            listOf("OLED Noir", "Duotone", "Film grain", "Ribbed glass", "Glow", "Original").forEach {
+                compose.onNodeWithText(it).performScrollTo().performClick()
+                compose.onNodeWithText(it).assertIsSelected()
+            }
+            listOf("Vignette", "Progressive blur").forEach {
                 compose.onNodeWithText(it).performScrollTo().performClick()
                 compose.onNodeWithText(it).assertIsSelected()
             }
             compose.onNodeWithText("Picture").assertDoesNotExist()
-            compose.onNodeWithText("Radial focus").performClick()
+            compose.onNodeWithText("Radial focus").performScrollTo().performClick()
             compose.onNodeWithText("Focus").assertIsSelected()
+
+            // The color dots are there only with Duotone, and start with the first pair.
+            val midnight = hasContentDescription("Duotone colors: Midnight")
+            compose.onNode(midnight).assertDoesNotExist()
+            compose.onNodeWithText("Duotone").performScrollTo().performClick()
+            compose.onNode(midnight).assertIsSelected()
+            compose.onNodeWithContentDescription("Duotone colors: Ocean").performClick()
+            compose.onNodeWithContentDescription("Duotone colors: Ocean").assertIsSelected()
+            assertEquals("the preview must not jump", size, preview.getUnclippedBoundsInRoot())
+            compose.onNodeWithText("Original").performScrollTo().performClick()
+            compose.onNode(midnight).assertDoesNotExist()
             compose.onNodeWithText("Drag to move the focus, pinch to resize it").assertIsDisplayed()
             compose.onNodeWithText("Picture").performClick()
             compose.onNodeWithText("Pinch to zoom, twist to rotate, drag to move").assertIsDisplayed()

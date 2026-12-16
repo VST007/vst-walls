@@ -1,5 +1,7 @@
 # VST Walls
 
+[![Downloads](https://img.shields.io/github/downloads/VST007/vst-walls/total)](https://github.com/VST007/vst-walls/releases) [![Latest release](https://img.shields.io/github/v/release/VST007/vst-walls)](https://github.com/VST007/vst-walls/releases/latest)
+
 A free, open-source Android wallpaper app from the VelianSpeaksTech channel. Every image is
 public domain or CC0 from museums and NASA, and its license and credit travel with it.
 
@@ -7,7 +9,7 @@ public domain or CC0 from museums and NASA, and its license and credit travel wi
   <img src="docs/screenshots/today.jpg" width="24%" alt="Today: the picture of the day, a painting of the sea">
   <img src="docs/screenshots/explore.jpg" width="24%" alt="Explore: search, collections, colors and the first pictures">
   <img src="docs/screenshots/picture.jpg" width="24%" alt="An open painting with its title, artist and license">
-  <img src="docs/screenshots/editor.jpg" width="24%" alt="The editor's Style tab with the Duotone filter">
+  <img src="docs/screenshots/editor.jpg" width="24%" alt="The editor's Style tab with the lock screen preview">
 </p>
 
 ## Install
@@ -27,7 +29,8 @@ Each release lists the APK's SHA-256, so you can check that your download is the
   collections and a color filter. Pictures grow and fade in as you scroll, unless animations are off in the phone's settings.
   Open one and tap it to see it alone and zoom in.
 - **Editor:** pinch, twist and drag; crop or gradient fade; blur, dim, contrast and saturation.
-  Filters (OLED Noir, Duotone, Film grain), a focus circle that stays sharp, and a Lock / Home screen preview.
+  Filters (OLED Noir, Duotone in five color pairs, Film grain, Ribbed glass, Glow), a focus circle that stays sharp, a vignette,
+  a blur that grows toward the bottom, and a Lock / Home screen preview.
 - **Favorites:** the heart keeps a picture together with your look.
 - **Auto-rotation:** the daily pick or your favorites, changed by itself.
 - **Your own photos:** the same editor for them. They never leave your phone.
