@@ -272,7 +272,11 @@ val limit = if (filter == WallpaperFilter.OLED_NOIR) 8.0 else 5.0 // the shaders
                 val canvas = Canvas(live)
                 RibbedGlass.draw(canvas, outW, outH) { canvas.drawBitmap(inside, 0f, 0f, null) }
             }
-            val limit = if (e.selectedFilter == WallpaperFilter.DUOTONE) 8.0 else 2.5 // curve against straight line
+            val limit = when {
+                e.selectedFilter == WallpaperFilter.DUOTONE -> 8.0 // curve against straight line
+                e.blur > 0f -> 4.0 // the Blur slider's own small difference (0.7 to 0.9 here) comes on top
+                else -> 2.5
+            }
             assertSameLook("$e", live, Renderer.render(s, outW, outH, e, gpu = false), limit)
         }
     }
