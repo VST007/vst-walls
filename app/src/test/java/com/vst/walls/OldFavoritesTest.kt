@@ -81,5 +81,10 @@ class OldFavoritesTest {
     // Outside the picture, in the fade, outside the focus, its edge, its middle.
     private val points = listOf(135 to 40, 135 to 190, 30 to 270, 220 to 280, 172 to 250, 130 to 285)
 
-    private val recorded = mapOf<String, List<Int>>()
+    private val recorded = mapOf(
+        "ORIGINAL" to listOf(0x000000, 0x63A736, 0x3F7B47, 0xA48254, 0x878E4A, 0x787C54),
+        "OLED_NOIR" to listOf(0x000000, 0x929292, 0x636363, 0x868686, 0x878A64, 0x787C54),
+        "DUOTONE" to listOf(0x0D1232, 0x958A7E, 0x726B6A, 0x8C8178, 0x8A895E, 0x787C54),
+        "FILM_GRAIN" to listOf(0x000000, 0x63A736, 0x3F7B47, 0xA68556, 0x88904B, 0x787C54),
+    )
 }
