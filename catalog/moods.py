@@ -14,6 +14,7 @@ import io
 import json
 import sys
 import time
+import urllib.request
 import zipfile
 from pathlib import Path
 
@@ -56,11 +57,14 @@ def sheets(ids: list[str], pool: build.Pool) -> bytes:
                 x, y = n % COLUMNS * CELL, n // COLUMNS * (CELL + LABEL)
                 draw.text((x + 4, y + 2), str(start + n), fill=(255, 255, 255), font_size=14)
                 try:
-                    picture = Image.open(io.BytesIO(collect.http_get(thumbs[i]))).convert("RGB")
+                    request = urllib.request.Request(
+                        thumbs[i], headers={"User-Agent": collect.USER_AGENT, "AIC-User-Agent": collect.USER_AGENT})
+                    with urllib.request.urlopen(request, timeout=15) as answer:
+                        picture = Image.open(io.BytesIO(answer.read())).convert("RGB")
                     picture.thumbnail((CELL - 6, CELL - 4))
                     sheet.paste(picture, (x, y + LABEL))
                 except Exception as e:  # one missing picture must not stop the others
-                    print(f"no picture for {i}: {e}")
+                    print(f"no picture for {i}: {e}", flush=True)
                 if i.startswith("aic-"):
                     time.sleep(1)  # AIC asks for at most one request per second
             page = io.BytesIO()
