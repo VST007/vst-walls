@@ -15,8 +15,9 @@ If feature 4 or 5 gets stuck, tell the user: the release goes out without it.
 | 1 | Not for me | [x] built, phone-tested by the user on 17 Dec 2026 |
 | 2 | Share a picture | [x] built, phone-tested by the user on 17 Dec 2026 |
 | 3 | Matching pair | [x] built, phone-tested by the user on 17 Dec 2026 |
-| 4 | Story behind each picture | [ ] built and tested by GitHub, waiting for the user's phone test |
-| 5 | Moods | [ ] next, after the user says Story is good |
+| 4 | Story behind each picture | [x] built, phone-tested by the user on 17 Dec 2026 |
+| 5 | Moods | [ ] **next: start here** |
+| - | Suggest a feature (link in the app and README), see below | [ ] after Moods, ask the user first |
 | - | What's new, README, `PRIVACY.md`, credits, this file | [ ] at the end |
 
 The version is already 1.2.0 (10200). Add one `- **Title:** text` line to `release-notes/1.2.0.md` with each feature (6 at most; it is the app's What's new).
@@ -44,7 +45,7 @@ the `FileProvider` in the manifest (`res/xml/shared_files.xml`).
 - The row sits between the byline and the buttons, under a thin divider. Feature 4's two story lines go right above that divider.
 - 1,080 of the 2,623 pictures in `pool.json` get a partner, by 241 artists. Never Art Institute of Chicago, NASA or unknown artists.
 - Almost the same title = another print of the same work, so never a pair. Also skips a few real pairs (Waterloo Bridge at dusk / at sunset); that is on purpose.
-- Asked by the user on 17 Dec 2026: pinch to crop in the pair sheet (`WallpaperTransform.pinch`, 1x to 4x), not only drag. Waiting for the phone test.
+- Asked by the user on 17 Dec 2026: pinch to crop in the pair sheet (`WallpaperTransform.pinch`, 1x to 4x), not only drag. Phone-tested the same day.
 - Both wallpapers are drawn before the first is set. If the home screen fails after the lock screen worked, the message says so.
 
 **Bug fix, asked by the user on 17 Dec 2026** (done, phone-tested the same day): every picture starts in Crop, also in auto-rotation and pairs. Before, small ones started
@@ -53,7 +54,7 @@ The release notes now have 5 of at most 6 lines: exactly room for Moods.
 
 **For tests:** `AppScreensTest` starts every test with its own app and catalog (`freshApp()`). A test with other pictures writes `catalog.json` and calls it again.
 
-**4. Story** (built): `catalog/stories.py` (asks the museums, picks the sentences, says why each museum's text is allowed), fields `story`, `storyLicense`,
+**4. Story** (done): `catalog/stories.py` (asks the museums, picks the sentences, says why each museum's text is allowed), fields `story`, `storyLicense`,
 `storyShortened` in `pool.json` and `CatalogItem`, two lines on the card and the full text in `InfoSheet`, both in `ArtworkScreen.kt`.
 - 2 or 3 whole sentences of the museum's own text, never rewritten. A tap opens About with the story on top and "Source: <museum>, shortened" under it.
 - 736 of the 2,000 launch pictures have one (Cleveland 277, Chicago 173, Rijksmuseum 161, NASA 125), 903 of the whole pool. Never promise "every picture".
@@ -68,6 +69,34 @@ The release notes now have 5 of at most 6 lines: exactly room for Moods.
 **5. Moods** (Calm, Dark, Stormy, Cozy): one "Mood" chip with a small arrow, first in Explore's row, before Favorites. It opens a small menu; the chosen mood replaces the
 label, in amber with an x that clears it. All other chips stay exactly as they are. A mood or a category, never both: choosing one clears the other. Search and color still combine.
 About 200 pictures. **Claude suggests the sorting by looking at the pictures, the user approves it.** Store it in the catalog, not in the app's code.
+
+Suggested way to build it (a plan, nothing of it exists yet):
+1. **Shortlist without looking:** from the 2,623 pictures in `catalog/pool.json`, pick about 400 by `title`, `story`, `tags`, `collections` and `colors`
+   (storm, moonlight, snow, interior, fireside...). Print counts, not lists.
+2. **Look at them cheaply:** museum servers and artifact downloads are blocked in the sandbox, but the run's log can be read. Add a `moods` input to
+   `.github/workflows/catalog.yml`, like `stories`: it downloads the shortlist's `thumb`s, makes numbered contact sheets (Pillow, about 30 small pictures each)
+   and prints them as base64 in the log. The `stories` job shows how, with `RAW` lines. Start it with
+   `gh workflow run catalog.yml --ref update-1.2.0 -f moods=true -f collect=0`. The `build` job must skip it too, or it publishes.
+3. **Sort by eye,** about 50 each. A picture may have two moods; leave out the doubtful ones. Dark is for low light, not for sad or violent scenes.
+4. **The user approves** the sorting before the app part is finished: show it as a private page with the four groups, the pictures loaded from their `thumb` addresses.
+   If that page can't load them, put the small pictures into it.
+5. **Catalog:** a new optional field `moods` (list, left out when empty) in `pool.json`, without moving lines. Keep the choices in a small file such as `catalog/moods.json` (id to moods),
+   so later additions are easy, plus a test: known moods only, known ids only, at least 30 launch pictures each.
+6. **App:** `CatalogItem.moods` with a default, `mood` in `ExploreQuery` and `ExploreFilter.apply` (`data/ExploreFilter.kt`), the chip and menu at the start of the row
+   in `Filters` (`ui/ExploreScreen.kt`; chips come from `ui/Chips.kt`, the menu's look from `MoreMenu` in `ArtworkScreen.kt`). No Mood chip if no picture has one.
+   Tests: `ExploreFilterTest`, and one in `AppScreensTest`.
+7. Release note line, push, test build, phone checklist. Then the end tasks below.
+
+Read for this: the files named in steps 5 and 6, `catalog/build.py`, `.github/workflows/catalog.yml`. Not needed: `collect.py`, `EditorScreen.kt`, everything in `wallpaper/`.
+A script that edits several files should stop everything when one edit fails (`python3 ... && git commit ...`): a half-done edit once got built.
+
+**Suggest a feature** (asked by the user on 17 Dec 2026: in the README, and maybe in the app's info sheet next to What's new and Share the app). Proposal, the user decides:
+- One text link "Suggest a feature" in `CreditsSheet.kt`, in the row with What's new and Share the app. It opens a short GitHub form with the app's version filled in
+  (new `.github/ISSUE_TEMPLATE/feature-idea.yml` and `AppLinks.suggestFeature()`, like `reportImage`). No new icon, no server, no data collected by the app.
+- The form: "What would you like?" (required) and "Why would it help?" (optional). People can vote with a thumbs-up on ideas that are already there.
+- Weak spot: GitHub needs an account, and many viewers have none. So the README, and the form's text, also name the comments on the user's YouTube channel.
+- The form works only once it is on `main`, so before the merge it can't be tried from a test build.
+- README: a short "Ideas" section with the same two ways.
 
 **The user's idea behind it (17 Dec 2026):** the cultural side matters: people learn about real art by real people. Keep that calm: no quizzes, lessons or "learn" tab.
 AI helped write the code; it never makes the art or the stories.
