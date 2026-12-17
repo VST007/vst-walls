@@ -1,5 +1,6 @@
 package com.vst.walls.wallpaper
 
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.max
@@ -25,6 +26,33 @@ object WallpaperTransform {
             centerY = outH / 2f + e.offsetY * outH,
         )
     }
+
+    /**
+     * Moves an unturned picture by ([dx], [dy]) output pixels, but never past its own edges: a picture that covers the
+     * screen keeps covering it, and one that shows whole stays whole.
+     */
+    fun drag(e: WallpaperEditState, imageW: Int, imageH: Int, outW: Int, outH: Int, dx: Float, dy: Float): WallpaperEditState {
+        val scale = placement(imageW, imageH, outW, outH, e).scale
+        val roomX = abs(imageW * scale - outW) / 2 / outW
+        val roomY = abs(imageH * scale - outH) / 2 / outH
+        return e.copy(
+            offsetX = (e.offsetX + dx / outW).coerceIn(-roomX, roomX),
+            offsetY = (e.offsetY + dy / outH).coerceIn(-roomY, roomY),
+        )
+    }
+
+    /** Pinching an unturned picture around ([x], [y]): what is between the fingers stays there. Never smaller than it started. */
+    fun pinch(e: WallpaperEditState, imageW: Int, imageH: Int, outW: Int, outH: Int, x: Float, y: Float, by: Float): WallpaperEditState {
+        val zoom = (e.zoom * by).coerceIn(1f, MAX_PINCH)
+        val grows = zoom / e.zoom
+        val old = placement(imageW, imageH, outW, outH, e)
+        return drag(
+            e.copy(zoom = zoom), imageW, imageH, outW, outH,
+            dx = (x - old.centerX) * (1 - grows), dy = (y - old.centerY) * (1 - grows),
+        )
+    }
+
+    private const val MAX_PINCH = 4f
 
     /** Where image pixel (x, y) lands on the output. Same order as Renderer.matrix(). */
     fun map(p: Placement, imageW: Int, imageH: Int, x: Float, y: Float): Pair<Float, Float> {

@@ -13,17 +13,21 @@ and which file was asked for:
 | An update, only after you tap Update | GitHub (`github.com` and its download server) |
 | The pictures | The Met (`images.metmuseum.org`), Art Institute of Chicago (`www.artic.edu`), Cleveland Museum of Art (`openaccess-cdn.clevelandart.org`), National Gallery of Art (`api.nga.gov`), Rijksmuseum (`iiif.micr.io`), NASA (`images-assets.nasa.gov`) |
 
-Their own privacy policies apply to those requests. Links such as "View on source site" and "Report this image"
-open in your browser. An image report is a public GitHub issue and needs a GitHub account.
+Their own privacy policies apply to those requests. Links such as "View on source site", "Report this image"
+and "Suggest a feature" open in your browser. Image reports and ideas are public GitHub issues and need a GitHub account.
+An idea starts with the app's version filled in, which you can remove.
+
+When you share a picture, Android hands it to the app you choose. VST Walls doesn't see who gets it.
 
 ## What stays on your phone
 
 - Favorites, with the look you saved, the auto-rotation settings, that you have seen the welcome screen, and which version you were told about.
+- The pictures you marked "Not for me".
 - Copies of your own photos that you add to favorites. The app sees only the photos you pick, and never uploads them.
 - Pictures you save to your gallery. They are yours, and stay there after the app is gone.
-- Downloaded pictures, kept for a while so they load faster.
+- Downloaded pictures, kept for a while so they load faster, and copies of pictures you shared, cleared when you share another one a day or more later.
 
-If backup is on in your phone's settings, Android may include the favorites list and the welcome screen note in your backup.
+If backup is on in your phone's settings, Android may include the favorites list, the "Not for me" list and the welcome screen note in your backup.
 Your own photos and the rotation settings are left out. Uninstalling the app deletes everything else it stored on the phone.
 
 ## Permissions

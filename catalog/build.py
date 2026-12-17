@@ -40,6 +40,13 @@ LICENSES = {
     "PD-NASA": {"label": "Public domain (NASA)", "url": "https://www.nasa.gov/nasa-brand-center/images-and-media/", "credit_required": False},
 }
 
+# For the museum's text about a picture (see stories.py). A picture itself is never taken with any of the extra ones here.
+STORY_LICENSES = {
+    "CC0-1.0": LICENSES["CC0-1.0"],
+    "PD-NASA": LICENSES["PD-NASA"],
+    "CC-BY-4.0": {"label": "CC BY 4.0", "url": "https://creativecommons.org/licenses/by/4.0/", "credit_required": True},
+}
+
 
 # --------------------------------------------------------------------------- the pool
 
@@ -67,6 +74,8 @@ def validate(entry: dict) -> list[str]:
     for k in ("image", "thumb", "sourceUrl"):
         if not str(entry.get(k, "")).startswith("https://"):
             problems.append(f"{k} is not https")
+    if entry.get("story") and entry.get("storyLicense") not in STORY_LICENSES:
+        problems.append("story without a known license")
     return problems
 
 
@@ -119,7 +128,7 @@ def build(pool: Pool, today: dt.date, start: dt.date | None = None, blocked: Ite
     catalog = {
         "version": 1,
         "generated": today.isoformat(),
-        "licenses": LICENSES,
+        "licenses": {**LICENSES, **STORY_LICENSES},
         "sources": dict(Counter(e["source"] for e in entries).most_common()),
         "count": len(entries),
         "items": entries,

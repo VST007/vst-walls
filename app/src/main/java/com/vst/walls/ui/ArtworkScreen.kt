@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,13 +30,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ModalBottomSheet
@@ -58,15 +65,26 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -78,6 +96,7 @@ import com.vst.walls.data.AppLinks
 import com.vst.walls.data.CatalogItem
 import com.vst.walls.data.LicenseInfo
 import com.vst.walls.data.isOwnPhoto
+import com.vst.walls.R
 import com.vst.walls.ui.theme.Amber
 import com.vst.walls.ui.theme.Ink
 import com.vst.walls.ui.theme.Line
@@ -97,6 +116,9 @@ import kotlin.math.roundToInt
  * @param eyebrow small amber line above the title; leave empty to show only the license.
  * @param onBack shows a back button instead of the app name, and lets a tap open the picture alone.
  * @param onViewing called when the picture is shown alone (true) and when its card is back (false).
+ * @param hidden the picture is already marked "Not for me"; the menu then offers to bring it back.
+ * @param storyLicense the license of the museum's text, see [CatalogItem.story]. Today shows the story only in the About sheet.
+ * @param onPair opens the matching pair. Null when the picture has none; Today never shows it.
  * @param onFavorite shows a heart next to the back button. Today has none: its layout stays as it is.
  */
 @Composable
@@ -106,9 +128,14 @@ fun ArtworkScreen(
     eyebrow: String,
     applying: Boolean,
     onEdit: () -> Unit,
+    onShare: () -> Unit,
+    onHide: () -> Unit,
+    storyLicense: LicenseInfo? = null,
+    hidden: Boolean = false,
     onBack: (() -> Unit)? = null,
     favorite: Boolean = false,
     onFavorite: (() -> Unit)? = null,
+    onPair: (() -> Unit)? = null,
     onViewing: (Boolean) -> Unit = {},
 ) {
     var showInfo by remember { mutableStateOf(false) }
@@ -216,6 +243,29 @@ fun ArtworkScreen(
                         maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
                 }
+                // A phone turned sideways has no room for it; the About sheet still has the whole story.
+                if (onBack != null && item.story.isNotEmpty() && LocalConfiguration.current.screenHeightDp >= 480) Text(
+                    item.story, color = Paper, fontSize = 14.sp, lineHeight = 20.sp,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClickLabel = "Read the story", role = Role.Button) { showInfo = true }
+                        .padding(vertical = 4.dp),
+                )
+                if (onPair != null) Column {
+                    HorizontalDivider(color = Line, thickness = 1.dp)
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = !applying, role = Role.Button, onClick = onPair)
+                            .heightIn(min = 48.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Matching pair", color = Paper, fontSize = 14.sp)
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Muted)
+                    }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Button(
                         onClick = onEdit,
@@ -228,14 +278,37 @@ fun ArtworkScreen(
                             Text("Set as wallpaper", fontWeight = FontWeight.SemiBold)
                         }
                     }
-                    if (!item.isOwnPhoto) OutlinedIconButton(onClick = { showInfo = true }, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Outlined.Info, contentDescription = "About this image", tint = Paper)
-                    }
+                    if (!item.isOwnPhoto) MoreMenu(hidden, onShare = onShare, onInfo = { showInfo = true }, onHide = onHide)
                 }
             }
         }
 
-        if (showInfo) InfoSheet(item, license, onDismiss = { showInfo = false })
+        if (showInfo) InfoSheet(item, license, storyLicense, onDismiss = { showInfo = false })
+    }
+}
+
+/** The three dots next to the main button: everything that isn't needed for setting a wallpaper. */
+@Composable
+private fun MoreMenu(hidden: Boolean, onShare: () -> Unit, onInfo: () -> Unit, onHide: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    @Composable
+    fun Entry(label: String, icon: Painter, onClick: () -> Unit) = DropdownMenuItem(
+        text = { Text(label, color = Paper, fontSize = 14.sp) },
+        leadingIcon = { Icon(icon, contentDescription = null, tint = Muted, modifier = Modifier.size(20.dp)) },
+        onClick = {
+            open = false
+            onClick()
+        },
+    )
+    Box {
+        OutlinedIconButton(onClick = { open = true }, modifier = Modifier.size(48.dp)) {
+            Icon(Icons.Filled.MoreVert, contentDescription = "More", tint = Paper)
+        }
+        SmallMenu(open, onDismiss = { open = false }) {
+            Entry("Share", rememberVectorPainter(Icons.Outlined.Share), onShare)
+            Entry("About this image", rememberVectorPainter(Icons.Outlined.Info), onInfo)
+            Entry(if (hidden) "Bring back" else "Not for me", painterResource(R.drawable.ic_hide), onHide)
+        }
     }
 }
 
@@ -313,7 +386,7 @@ private fun byline(item: CatalogItem): String {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun InfoSheet(item: CatalogItem, license: LicenseInfo?, onDismiss: () -> Unit) {
+private fun InfoSheet(item: CatalogItem, license: LicenseInfo?, storyLicense: LicenseInfo?, onDismiss: () -> Unit) {
     val uri = LocalUriHandler.current
     val clipboard = LocalClipboardManager.current
     var copied by remember { mutableStateOf(false) }
@@ -330,6 +403,25 @@ private fun InfoSheet(item: CatalogItem, license: LicenseInfo?, onDismiss: () ->
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(item.title, color = Paper, fontSize = 22.sp, fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold)
                 if (item.creator.isNotBlank()) Text(item.creator, color = Muted, fontSize = 14.sp)
+            }
+            if (item.story.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(item.story, color = Paper, fontSize = 16.sp, lineHeight = 24.sp)
+                Text(
+                    buildAnnotatedString {
+                        append("Source: ${item.source}")
+                        if (item.storyShortened) append(", shortened")
+                        // Chicago's texts ask for their license to be named and linked; the others are free without any condition.
+                        if (storyLicense?.creditRequired == true) {
+                            append(" \u00b7 ")
+                            withLink(
+                                LinkAnnotation.Clickable(
+                                    "license", TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline)),
+                                ) { runCatching { uri.openUri(storyLicense.url) } },
+                            ) { append(storyLicense.label) }
+                        }
+                    },
+                    color = Muted, fontSize = 12.sp, lineHeight = 18.sp,
+                )
             }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 InfoRow("Source", item.source)

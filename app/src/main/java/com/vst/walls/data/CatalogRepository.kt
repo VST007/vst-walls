@@ -24,6 +24,8 @@ fun isFresh(savedAt: Long, now: Long): Boolean = savedAt > 0 && now - savedAt in
  *    skipped while the cached copy is fresh, because the catalog changes only once a night,
  * 2. the cached copy from an earlier download,
  * 3. the copy bundled into the APK at build time (assets/catalog/).
+ *
+ * Test builds have no CATALOG_URL: they show the bundled copy, and not what an earlier test build once downloaded.
  */
 class CatalogRepository private constructor(private val context: Context) {
     companion object {
@@ -66,7 +68,9 @@ class CatalogRepository private constructor(private val context: Context) {
             }
         }
         val cached = File(cacheDir, "catalog.json")
-        if (cached.exists()) {
+        val fromAnOlderBuild = remote.isEmpty() &&
+            cached.lastModified() < context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+        if (cached.exists() && !fromAnOlderBuild) {
             val dailyFile = File(cacheDir, "daily.json")
             return@withContext CatalogData(
                 catalog = json.decodeFromString(Catalog.serializer(), cached.readText()),

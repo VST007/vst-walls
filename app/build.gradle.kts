@@ -14,8 +14,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // 1.2.3 -> 10203. Raise both for every release; the git tag must be "v" + versionName.
-        versionCode = 10100
-        versionName = "1.1.0"
+        versionCode = 10200
+        versionName = "1.2.0"
         // A test build one version higher, which android.yml packs into the normal test build to try updating (-PtestUpdate).
         if (project.hasProperty("testUpdate")) versionCode = versionCode!! + 1
 
@@ -48,6 +48,8 @@ android {
 
     buildTypes {
         debug {
+            // The published catalog doesn't know what is still being built, so a test build shows the one inside it.
+            buildConfigField("String", "CATALOG_URL", "\"\"")
             // The real update would install the real app, so a test build only knows the pretend update inside it.
             buildConfigField("String", "UPDATE_URL", "\"asset:update/app.json\"")
             if (project.hasProperty("testUpdate")) versionNameSuffix = "-updated"

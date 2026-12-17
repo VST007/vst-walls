@@ -21,6 +21,7 @@ sealed interface ExploreState {
         val results: List<CatalogItem>,
         val collections: List<String>,
         val colors: List<String>,
+        val moods: List<String>,
         val licenses: Map<String, LicenseInfo>,
     ) : ExploreState
 }
@@ -28,10 +29,12 @@ sealed interface ExploreState {
 class ExploreViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = CatalogRepository.get(app)
     private var filter: ExploreFilter? = null
+    private var favoriteItems: List<CatalogItem> = emptyList()
 
     /** Tiles that already had their entrance. Kept here, so coming back from a picture doesn't replay them. */
     val seenTiles = HashSet<String>()
     private var favorites = ExploreFilter(emptyList())
+    private var catalogItems: Map<String, CatalogItem> = emptyMap()
 
     private val _state = MutableStateFlow<ExploreState>(ExploreState.Loading)
     val state: StateFlow<ExploreState> = _state
@@ -40,11 +43,17 @@ class ExploreViewModel(app: Application) : AndroidViewModel(app) {
         load()
         viewModelScope.launch {
             FavoritesStore.get(app).favorites.collect { list ->
-                favorites = ExploreFilter(list.orEmpty().map { it.item })
+                favoriteItems = list.orEmpty().map { it.item }
+                refreshFavorites()
                 val query = (_state.value as? ExploreState.Ready)?.query
                 if (query?.collection == ExploreQuery.FAVORITES) search(query)
             }
         }
+    }
+
+    /** A favorite keeps its entry from the day it was saved. The catalog's own entry may know more by now, such as its story. */
+    private fun refreshFavorites() {
+        favorites = ExploreFilter(favoriteItems.map { catalogItems[it.id] ?: it })
     }
 
     fun load() {
@@ -56,9 +65,11 @@ class ExploreViewModel(app: Application) : AndroidViewModel(app) {
                     ExploreState.Empty("The catalog is empty.")
                 } else {
                     val f = ExploreFilter(catalog.items).also { filter = it }
+                    catalogItems = catalog.items.associateBy { it.id }
+                    refreshFavorites()
                     val query = ExploreQuery()
                     val chips = listOfNotNull(ExploreQuery.FAVORITES, ExploreQuery.NEW.takeIf { f.hasNew }) + f.collections
-                    ExploreState.Ready(query, f.apply(query), chips, f.colors, catalog.licenses)
+                    ExploreState.Ready(query, f.apply(query), chips, f.colors, f.moods, catalog.licenses)
                 }
             }.getOrElse { ExploreState.Empty("Could not load the catalog: ${it.message}") }
         }

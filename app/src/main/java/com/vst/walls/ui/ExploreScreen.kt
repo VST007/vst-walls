@@ -29,9 +29,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -185,14 +187,15 @@ private fun Filters(
         }
         SearchField(query.text, onChange = { onChange(query.copy(text = it)) })
 
-        if (s.collections.isNotEmpty()) {
+        if (s.collections.isNotEmpty() || s.moods.isNotEmpty()) {
             Row(
                 Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                if (s.moods.isNotEmpty()) MoodChip(s.moods, query.mood, onChange = { onChange(query.withMood(it)) })
                 s.collections.forEach { id ->
                     val on = query.collection == id
-                    ChoiceChip(collectionLabel(id), on) { onChange(query.copy(collection = if (on) null else id)) }
+                    ChoiceChip(collectionLabel(id), on) { onChange(query.withCollection(if (on) null else id)) }
                 }
             }
         }
@@ -215,13 +218,45 @@ private fun Filters(
     }
 }
 
+/** One chip for all moods: it opens a small menu. A chosen mood takes its place, and a tap clears it, as with every chip. */
+@Composable
+private fun MoodChip(moods: List<String>, chosen: String?, onChange: (String?) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        ChoiceChip(
+            chosen?.let(::collectionLabel) ?: "Mood",
+            selected = chosen != null,
+            trailingIcon = {
+                Icon(
+                    if (chosen != null) Icons.Filled.Clear else Icons.Filled.ArrowDropDown,
+                    contentDescription = if (chosen != null) "Clear mood" else "Choose a mood",
+                    modifier = Modifier.size(if (chosen != null) 16.dp else 20.dp),
+                )
+            },
+        ) { if (chosen != null) onChange(null) else open = true }
+        SmallMenu(open, onDismiss = { open = false }) {
+            moods.forEach { id ->
+                DropdownMenuItem(
+                    text = { Text(collectionLabel(id), color = Paper, fontSize = 14.sp) },
+                    onClick = {
+                        open = false
+                        onChange(id)
+                    },
+                )
+            }
+        }
+    }
+}
+
 /** The clock icon, amber while the wallpaper changes by itself, and the sheet it opens. */
 @Composable
-private fun RotationButton(hasFavorites: Boolean) {
+private fun RotationButton(hasFavorites: Boolean, hiddenVm: HiddenViewModel = viewModel()) {
     val context = LocalContext.current
     val scheduler = remember { RotationScheduler(context) }
     var settings by remember { mutableStateOf(scheduler.settings) }
     var open by remember { mutableStateOf(false) }
+    val hidden by hiddenVm.pictures.collectAsStateWithLifecycle()
+    var showHidden by remember { mutableStateOf(false) }
 
     IconButton(onClick = { open = true }) {
         Icon(
@@ -231,10 +266,23 @@ private fun RotationButton(hasFavorites: Boolean) {
         )
     }
     if (open) {
-        RotationSheet(settings, hasFavorites, onDismiss = { open = false }) {
+        RotationSheet(
+            settings, hasFavorites, hidden = hidden.size, onHidden = { showHidden = true }, onDismiss = { open = false },
+        ) {
             scheduler.save(it)
             settings = it
             open = false
+        }
+        // With the last picture brought back, there is nothing left to show.
+        if (showHidden && hidden.isNotEmpty()) {
+            HiddenSheet(
+                hidden,
+                onBringBack = {
+                    if (hidden.size == 1) showHidden = false
+                    hiddenVm.bringBack(it)
+                },
+                onDismiss = { showHidden = false },
+            )
         }
     }
 }

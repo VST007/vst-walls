@@ -10,8 +10,13 @@ data class ExploreQuery(
     val text: String = "",
     val collection: String? = null,
     val color: String? = null,
+    val mood: String? = null,
 ) {
-    val isEmpty: Boolean get() = text.isBlank() && collection == null && color == null
+    val isEmpty: Boolean get() = text.isBlank() && collection == null && color == null && mood == null
+
+    /** A mood or a collection, never both: choosing one clears the other. */
+    fun withCollection(id: String?) = copy(collection = id, mood = if (id == null) mood else null)
+    fun withMood(id: String?) = copy(mood = id, collection = if (id == null) collection else null)
 
     companion object {
         /** The chip for the user's own choices. It sits among the collections but isn't one from the catalog. */
@@ -42,8 +47,10 @@ class ExploreFilter(items: List<CatalogItem>, today: LocalDate = LocalDate.now()
     val hasNew: Boolean get() = newIds.isNotEmpty()
 
     /** Collections that have images, in display order; unknown ones go last. */
-    val collections: List<String> = items.flatMap { it.collections }.distinct()
-        .sortedWith(compareBy({ ORDER.indexOf(it).let { i -> if (i < 0) ORDER.size else i } }, { it }))
+    val collections: List<String> = sorted(items.flatMap { it.collections }, ORDER)
+
+    /** Moods that have images, the same way. */
+    val moods: List<String> = sorted(items.flatMap { it.moods }, MOODS)
 
     /** Color buckets that have images, in display order. */
     val colors: List<String> = items.flatMap { it.colors }.toSet().let { used -> COLORS.filter { it in used } }
@@ -55,6 +62,7 @@ class ExploreFilter(items: List<CatalogItem>, today: LocalDate = LocalDate.now()
             (query.collection == null || query.collection in e.item.collections ||
                 (query.collection == ExploreQuery.NEW && e.item.id in newIds)) &&
                 (query.color == null || query.color in e.item.colors) &&
+                (query.mood == null || query.mood in e.item.moods) &&
                 words.all { it in e.text }
         }.map { it.item }
     }
@@ -64,10 +72,14 @@ class ExploreFilter(items: List<CatalogItem>, today: LocalDate = LocalDate.now()
             "paintings", "space", "nature", "earth", "landscapes", "animals", "japanese prints", "night",
             "architecture", "patterns", "prints", "impressionism",
         )
+        private val MOODS = listOf("calm", "dark", "stormy", "cozy")
         val COLORS = listOf("blue", "green", "amber", "red", "dark", "light")
 
         private val MARKS = Regex("\\p{M}+")
         private val SEPARATORS = Regex("[^\\p{L}\\p{N}]+")
+
+        private fun sorted(ids: List<String>, order: List<String>): List<String> = ids.distinct()
+            .sortedWith(compareBy({ order.indexOf(it).let { i -> if (i < 0) order.size else i } }, { it }))
 
         /** Lower case, no accents, no punctuation: "Cézanne," and "cezanne" are the same. */
         fun normalize(text: String): String =

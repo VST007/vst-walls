@@ -14,9 +14,10 @@ class ExploreFilterTest {
     private fun item(
         id: String, title: String, creator: String = "", source: String = "The Met",
         collections: List<String> = emptyList(), colors: List<String> = emptyList(), tags: List<String> = emptyList(),
+        moods: List<String> = emptyList(),
     ) = CatalogItem(
         id = id, title = title, creator = creator, source = source, sourceUrl = "", license = "CC0-1.0",
-        credit = "", image = "", thumb = "", collections = collections, colors = colors, tags = tags,
+        credit = "", image = "", thumb = "", collections = collections, colors = colors, tags = tags, moods = moods,
     )
 
     private val filter = ExploreFilter(
@@ -48,6 +49,31 @@ class ExploreFilterTest {
     @Test fun onlyOffersFiltersThatHaveImages() {
         assertEquals(listOf("paintings", "space", "night", "prints"), filter.collections)
         assertEquals(listOf("blue", "green", "dark"), filter.colors)
+    }
+
+    @Test fun moodsCombineWithSearchAndColor() {
+        val moody = ExploreFilter(
+            listOf(
+                item("1", "Harbor", colors = listOf("blue"), moods = listOf("dark", "stormy")),
+                item("2", "Pond", colors = listOf("blue"), moods = listOf("calm")),
+                item("3", "Night", colors = listOf("red"), moods = listOf("dark")),
+                item("4", "Harbor"),
+            ),
+        )
+        fun ids(query: ExploreQuery) = moody.apply(query).map { it.id }
+        assertEquals(listOf("calm", "dark", "stormy"), moody.moods)
+        assertEquals(listOf("1", "3"), ids(ExploreQuery(mood = "dark")))
+        assertEquals(listOf("1"), ids(ExploreQuery(mood = "dark", color = "blue")))
+        assertEquals(listOf("1"), ids(ExploreQuery("harbor", mood = "dark")))
+        assertEquals(emptyList<String>(), filter.moods) // a catalog without moods gets no Mood chip
+    }
+
+    @Test fun aMoodOrACollectionButNeverBoth() {
+        val query = ExploreQuery("sea", color = "blue")
+        assertEquals(query.copy(mood = "calm"), query.withCollection("night").withMood("calm"))
+        assertEquals(query.copy(collection = "night"), query.withMood("calm").withCollection("night"))
+        assertEquals(query, query.withMood("calm").withMood(null))
+        assertFalse(ExploreQuery(mood = "calm").isEmpty)
     }
 
     @Test fun keepsTheOrderOfTheCatalog() {

@@ -18,6 +18,7 @@ import coil.imageLoader
 import coil.request.ImageRequest
 import com.vst.walls.data.CatalogItem
 import com.vst.walls.data.LicenseInfo
+import com.vst.walls.data.MatchingPairs
 
 /**
  * The pictures you can swipe through, and which one is open. [items] is the list as it was when the first one was
@@ -32,9 +33,14 @@ fun PicturePager(
     onIndex: (Int) -> Unit,
     applying: Boolean,
     favorites: Set<String>,
+    hidden: Set<String>,
+    pairs: MatchingPairs?,
     onEdit: (CatalogItem) -> Unit,
     onBack: () -> Unit,
     onFavorite: (CatalogItem) -> Unit,
+    onPair: (opened: CatalogItem, partner: CatalogItem) -> Unit,
+    onShare: (CatalogItem) -> Unit,
+    onHide: (CatalogItem) -> Unit,
 ) {
     val context = LocalContext.current
     val pager = rememberPagerState(open.index) { open.items.size }
@@ -59,9 +65,11 @@ fun PicturePager(
         key = { open.items[it].id },
     ) { page ->
         val item = open.items[page]
+        val partner = remember(item, pairs, hidden) { pairs?.partner(item, hidden) }
         ArtworkScreen(
             item = item,
             license = open.licenses[item.license],
+            storyLicense = open.licenses[item.storyLicense],
             eyebrow = item.collections.firstOrNull()?.let(::collectionLabel).orEmpty(),
             applying = applying,
             onEdit = {
@@ -71,6 +79,10 @@ fun PicturePager(
             onBack = onBack,
             favorite = item.id in favorites,
             onFavorite = { onFavorite(item) },
+            hidden = item.id in hidden,
+            onShare = { onShare(item) },
+            onHide = { onHide(item) },
+            onPair = partner?.let { { onPair(item, it) } },
             onViewing = { viewing = it },
         )
     }

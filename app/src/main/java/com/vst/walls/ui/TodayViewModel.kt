@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.vst.walls.data.CatalogItem
 import com.vst.walls.data.CatalogRepository
 import com.vst.walls.data.DailyPick
+import com.vst.walls.data.HiddenStore
 import com.vst.walls.data.LicenseInfo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,30 +20,41 @@ sealed interface TodayState {
         val date: LocalDate,
         val item: CatalogItem,
         val license: LicenseInfo?,
+        val storyLicense: LicenseInfo? = null,
     ) : TodayState
 }
 
 class TodayViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = CatalogRepository.get(app)
+    private val hidden = HiddenStore.get(app)
 
     private val _state = MutableStateFlow<TodayState>(TodayState.Loading)
     val state: StateFlow<TodayState> = _state
 
-    init { load() }
+    init {
+        // Again whenever a picture is hidden or brought back.
+        viewModelScope.launch {
+            runCatching { hidden.load() }
+            hidden.pictures.collect { if (it != null) refresh() }
+        }
+    }
 
     fun load() {
         _state.value = TodayState.Loading
-        viewModelScope.launch {
-            _state.value = runCatching {
-                val data = repo.load()
-                val today = LocalDate.now()
-                val item = DailyPick.today(today, data.catalog, data.daily)
-                if (item == null) {
+        viewModelScope.launch { refresh() }
+    }
+
+    private suspend fun refresh() {
+        _state.value = runCatching {
+            val data = repo.load()
+            val today = LocalDate.now()
+            val item = DailyPick.today(today, data.catalog, data.daily, hidden.load().mapTo(HashSet()) { it.id })
+            when {
+                item != null -> TodayState.Ready(today, item, data.catalog.licenses[item.license], data.catalog.licenses[item.storyLicense])
+                data.catalog.items.isEmpty() ->
                     TodayState.Empty("The catalog is empty. Build the app with the GitHub Actions workflow so it can bundle one.")
-                } else {
-                    TodayState.Ready(today, item, data.catalog.licenses[item.license])
-                }
-            }.getOrElse { TodayState.Empty("Could not load the catalog: ${it.message}") }
-        }
+                else -> TodayState.Empty("No pictures left for today. Bring some back with the clock icon in Explore.")
+            }
+        }.getOrElse { TodayState.Empty("Could not load the catalog: ${it.message}") }
     }
 }

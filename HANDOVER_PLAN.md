@@ -1,4 +1,85 @@
-# VST Walls: plan (5 chats)
+# VST Walls: plan
+
+**Working on 1.2.0? Read only these sections and skip the rest, to save tokens:** "1.2.0 (in progress)" just below, "The concept",
+"Working rules" and "Do not break". The rest is history; search it when you need it. Then read only the code files your feature names.
+
+## 1.2.0 (in progress)
+
+One release, five features, built one at a time on branch `update-1.2.0` (draft PR #5). The user approved working in this public repo.
+After each feature: push, wait for GitHub, give the user a direct link to the `vst-walls-debug-apk` artifact and a short phone checklist, and
+**go on only when the user says it's good**. Plain words, short answers. Ask before merging, publishing, tagging or releasing.
+If feature 4 or 5 gets stuck, tell the user: the release goes out without it.
+
+| # | Feature | Status |
+| --- | --- | --- |
+| 1 | Not for me | [x] built, phone-tested by the user on 17 Dec 2026 |
+| 2 | Share a picture | [x] built, phone-tested by the user on 17 Dec 2026 |
+| 3 | Matching pair | [x] built, phone-tested by the user on 17 Dec 2026 |
+| 4 | Story behind each picture | [x] built, phone-tested by the user on 17 Dec 2026 |
+| 5 | Moods | [x] built, phone-tested by the user on 17 Dec 2026 |
+| - | Suggest a feature (link in the app and README) | [x] built; its form opens only once it is on `main` |
+| - | What's new, README, `PRIVACY.md`, credits, this file | [x] done. **Next: the user's last test, then ask before merging PR #5, then RELEASING.md** |
+| - | Shorten this file: move the history to `HANDOVER_HISTORY.md`, keep only what new work needs (asked by the user on 17 Dec 2026) | [ ] only after 1.2.0 is released; remind the user then |
+
+The version is already 1.2.0 (10200). Add one `- **Title:** text` line to `release-notes/1.2.0.md` with each feature (6 at most; it is the app's What's new).
+WordPress photos are dropped. New picture sources are researched separately.
+
+**Approved mockup** (Design artifact "VST Walls 1.2.0 mockup", slug `6e24d428-d617-4539-b246-835dc0f86594`; everything you need from it is written here).
+Lean and minimal is the user's first wish: no new tabs, no new buttons on the card, no new icons in Explore's header.
+
+Card on a picture, from top to bottom: category and license, title, byline (names the museum), **two lines of story**, a thin `Line` divider,
+the row **Matching pair  >**, then Set as wallpaper and the three dots. A picture without a story or a pair keeps the card exactly as in 1.1.0.
+Today gets only the three dots, never the story lines or the pair row.
+
+**1. Not for me** (done): `data/HiddenStore.kt` (`filesDir/hidden.json`), `ui/HiddenViewModel.kt`, `ui/HiddenSheet.kt`, `MoreMenu` in `ArtworkScreen.kt`,
+`hideOrBringBack` and the Undo message in `AppRoot.kt`.
+- A hidden picture never comes up in Today or auto-rotation, also when it is a favorite, but stays in Explore, where its menu says "Bring back".
+- `DailyPick.today(..., hidden)` gives Today and the rotation the same replacement.
+- The list opens from the clock icon's sheet; its line shows only when something is hidden.
+- The messages at the bottom use the theme's `inverse*` colors and cover exactly the card's row of buttons.
+
+**2. Share a picture** (done): `wallpaper/PictureSharer.kt` (file in `cacheDir/shared`, at most 3000 px, plus the text), `share` in `ApplyViewModel`,
+the `FileProvider` in the manifest (`res/xml/shared_files.xml`).
+
+**3. Matching pair** (done): `data/MatchingPairs.kt` (who is the same artist, which picture fits best), `ui/PairViewModel.kt`, `ui/PairSheet.kt`,
+`onPair` in `ArtworkScreen.kt`, `applyPair` in `ApplyViewModel`, `WallpaperTransform.drag` (never shows an empty edge).
+- The row sits between the byline and the buttons, under a thin divider. Feature 4's two story lines go right above that divider.
+- 1,080 of the 2,623 pictures in `pool.json` get a partner, by 241 artists. Never Art Institute of Chicago, NASA or unknown artists.
+- Almost the same title = another print of the same work, so never a pair. Also skips a few real pairs (Waterloo Bridge at dusk / at sunset); that is on purpose.
+- Asked by the user on 17 Dec 2026: pinch to crop in the pair sheet (`WallpaperTransform.pinch`, 1x to 4x), not only drag. Phone-tested the same day.
+- Both wallpapers are drawn before the first is set. If the home screen fails after the lock screen worked, the message says so.
+
+**Bug fix, asked by the user on 17 Dec 2026** (done, phone-tested the same day): every picture starts in Crop, also in auto-rotation and pairs. Before, small ones started
+in Gradient fade. `isOldStartingFade` corrects hearts that had saved that fade (favorites file version 1 -> 2); a fade the user chose stays.
+The release notes now have all 6 lines.
+
+**For tests:** `AppScreensTest` starts every test with its own app and catalog (`freshApp()`). A test with other pictures writes `catalog.json` and calls it again.
+
+**4. Story** (done): `catalog/stories.py` (asks the museums, picks the sentences, says why each museum's text is allowed), fields `story`, `storyLicense`,
+`storyShortened` in `pool.json` and `CatalogItem`, two lines on the card and the full text in `InfoSheet`, both in `ArtworkScreen.kt`.
+- 2 or 3 whole sentences of the museum's own text, never rewritten. A tap opens About with the story on top and "Source: <museum>, shortened" under it.
+- 736 of the 2,000 launch pictures have one (Cleveland 277, Chicago 173, Rijksmuseum 161, NASA 125), 903 of the whole pool. Never promise "every picture".
+- The Met and the National Gallery of Art allow only basic facts: no stories from them. Chicago's text is CC BY 4.0, so its license is linked under the story.
+- Test builds show the catalog inside them and never download the published one, which lacks unfinished features (found on the user's phone).
+- Today's card never shows it, its About sheet does. A phone turned sideways has no room for the two lines.
+- Favorites saved earlier get the catalog's newer entry in Explore (`refreshFavorites` in `ExploreViewModel`), so they get their story too.
+- Museum servers are blocked in Claude's sandbox, and so are artifact downloads. The "Nightly catalog" workflow with `stories` ticked asks them, publishes
+  nothing, and prints the texts packed in its log (lines starting with RAW: base64 of gzipped JSON), which `gh run view --log` can read.
+  **Never start that workflow on this branch without an input: it would publish the branch's catalog to everyone.**
+
+**5. Moods** (done): `catalog/moods.json` (id to moods, the approved choices), `catalog/moods.py` (`apply` writes them into
+`pool.json`, `sheets` prints small pictures in the workflow's log), `moods` in `CatalogItem`, `mood` in `ExploreQuery`, `MoodChip` in `ExploreScreen.kt`, `SmallMenu` in `Chips.kt`.
+- One "Mood" chip, first in Explore's row. The chosen mood takes its place in amber with an x; a tap on it clears. A mood or a category, never both. Search and color still combine.
+- 209 pictures, sorted by eye on 17 Dec 2026: Calm 60, Dark 53, Stormy 48, Cozy 59 (55, 46, 44 and 48 of them in the launch set). The user approved the first 193 and then
+  asked for 10 to 20 more for Cozy. Kept small on purpose: a mood is a shortcut to good pictures, not one more category. Grow it slowly.
+- To look at more: `gh workflow run catalog.yml --ref <branch> -f moods="id id id" -f collect=0`; the `RAW` lines in its log are base64 of a zip of contact sheets.
+- The app takes any mood the catalog names, so a new one needs no app update.
+
+**Suggest a feature** (done): `AppLinks.suggestFeature`, a text link in `CreditsSheet.kt`, `.github/ISSUE_TEMPLATE/feature-idea.yml`, "Ideas" in the README. GitHub only, by the
+user's choice: no Google Form, pop-up, reminder or server. After the merge, open the link once from a phone to see that the form comes up with the version filled in.
+
+**The user's idea behind it (17 Dec 2026):** the cultural side matters: people learn about real art by real people. Keep that calm: no quizzes, lessons or "learn" tab.
+AI helped write the code; it never makes the art or the stories.
 
 Planned 15 Dec 2026 against commit `a73b348` (branch `explore-screen`, PR #1). Line numbers refer to that commit.
 Each chat reads **this file and the files listed for its milestone**, nothing else.
@@ -12,7 +93,8 @@ Each chat reads **this file and the files listed for its milestone**, nothing el
 | 3 | Public GitHub release v1.0 | [x] built and phone-tested; going public waits for Chats 4 and 5 | `chat3-release-v1` / PR #5 |
 | 4 | Style tab, before the first release: filters, radial focus, Lock / Home preview | [x] built and phone-tested | `chat4-style-tab` / PR #7 |
 | 5 | More pictures and museums, before the first release | [x] built and phone-tested | `chat5-more-museums` / PR #8 |
-| 1.1.0 | Updates itself, What's new, save to gallery, themed icon, share | [x] built, not yet phone-tested | `update-1.1.0` |
+| 1.2.0 | Five features, see above | [ ] in progress | `update-1.2.0` / PR #5 |
+| 1.1.0 | Updates itself, What's new, save to gallery, themed icon, share | [x] released on 17 Dec 2026 | `update-1.1.0` |
 
 **Which branch to start from:** `main` if it contains the previous milestone (for Chat 1: if it contains this file).
 Otherwise the previous milestone's branch from the table (for Chat 1: `explore-screen`).

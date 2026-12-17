@@ -142,7 +142,7 @@ fun EditorScreen(
     val (screenW, screenH) = remember(LocalConfiguration.current) { ScreenSize.get(context) }
 
     // Passed on as a state object and read as late as possible, so a slider only redraws what it changes.
-    val edit = remember { mutableStateOf(savedLook?.look ?: startingLook(item, screenW, screenH)) }
+    val edit = remember { mutableStateOf(savedLook?.look ?: startingLook()) }
     var tab by remember { mutableStateOf(EditorTab.FIT) }
     var choosingTarget by remember { mutableStateOf(false) }
     // Radial focus: whether fingers move the circle or the picture. Only while its switch is on screen.
