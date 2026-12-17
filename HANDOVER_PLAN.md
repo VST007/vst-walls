@@ -8,10 +8,11 @@ Each chat reads **this file and the files listed for its milestone**, nothing el
 | Chat | Milestone | Done | Branch / PR |
 | --- | --- | --- | --- |
 | 1 | Full-screen viewer, tabbed editor, Fit and Adjust | [x] | `chat1-viewer-editor` / PR #3 |
-| 2 | Favorites, auto-rotation, own photos | [x] built and phone-tested; timed wallpaper rotation not tested (skipped) | `chat2-favorites-rotation` / PR #4 |
+| 2 | Favorites, auto-rotation, own photos | [x] built and phone-tested; timed wallpaper rotation tested by the user on 17 Dec 2026, works | `chat2-favorites-rotation` / PR #4 |
 | 3 | Public GitHub release v1.0 | [x] built and phone-tested; going public waits for Chats 4 and 5 | `chat3-release-v1` / PR #5 |
 | 4 | Style tab, before the first release: filters, radial focus, Lock / Home preview | [x] built and phone-tested | `chat4-style-tab` / PR #7 |
 | 5 | More pictures and museums, before the first release | [x] built and phone-tested | `chat5-more-museums` / PR #8 |
+| 1.1.0 | Updates itself, What's new, save to gallery, themed icon, share | [x] built, not yet phone-tested | `update-1.1.0` |
 
 **Which branch to start from:** `main` if it contains the previous milestone (for Chat 1: if it contains this file).
 Otherwise the previous milestone's branch from the table (for Chat 1: `explore-screen`).
@@ -50,7 +51,7 @@ Both run only on the phone, are always labeled as AI, and never appear in Today,
   `reiinakano/arbitrary-image-stylization-tfjs`: not good enough (woven pattern in skies, pale edges, low resolution). Needs a better model first.
 - AI image generation and remixing: models are about 1 to 4 GB, fast only on recent flagship phones, and the model licenses and Qualcomm's
   closed libraries may clash with F-Droid.
-**First update after 1.0 (user's decision, 16 Dec 2026): a "Photography" collection.** About 200 to 300 nature, landscape and night photos from the
+**For 1.2 (planned first as the update after 1.0; moved on 17 Dec 2026, because it waits for WordPress): a "Photography" collection.** About 200 to 300 nature, landscape and night photos from the
 WordPress Photo Directory (wordpress.org/photos: CC0 only, reviewed by volunteers, no faces or brands, at least 2000 x 2000).
 - Use its own public API, not Openverse, whose terms forbid scraping. Not StockSnap: its terms forbid robots.
 - One chip in Explore. Never in Today or the daily pick, so museum art stays the heart of the app.
@@ -432,7 +433,7 @@ For the next chats:
 - `RotationWorkTest` runs the real worker on simulated Android. Coil needs the main thread there, so never block it with `runBlocking` around image loading.
 - The new screens were checked as screenshots on the build server. The user tested hearts, own photos, the
   immediate rotation change and the editor hint line on their phone on 15 Dec 2026; all work.
-- **Phone check skipped by the user:** wallpaper rotation over time and after a restart was not tested. It doesn't block later chats
+- **Phone check:** skipped here, but the user tested wallpaper rotation over time on 17 Dec 2026: it works. After a restart is still untested. It doesn't block later chats
   or the release. Turning the phone (screen rotation) was tested and works.
 
 ### Chat 3 (15 Dec 2026)
@@ -572,3 +573,20 @@ Asked for by the user before 1.0.0. `ui/PicturePager.kt`: a picture opened from 
 - **No swiping while a picture is shown alone**: a drag moves the picture there. With the card showing, a picture must not listen for drags,
   or the pager never gets them.
 - Back scrolls Explore to the last picture you saw. Today has one picture a day and no swiping. No arrows or hint, on purpose.
+
+### 1.1.0 (17 Dec 2026)
+
+Asked for by the user: the app must tell people about new versions and update itself from inside. 1.0.0 couldn't.
+
+- `update/Updater.kt` reads `app.json`, downloads the APK after a tap on Update, checks its SHA-256 and gives it to Android's `PackageInstaller`.
+  Android itself checks that the key is the same. Only links to this repo's releases are accepted.
+- `app.json` is never written by hand: `catalog.yml` makes it from the newest published release, and `published.yml` starts that on publishing.
+- The pop-up shows once per version (`WhatsNew.offered`); after that there is a line on top of Explore.
+- **What's new is `release-notes/<version>.md`**, bundled as an asset. Only bullets like `- **Title:** text` count.
+- **1.0.0 gets a card** (`app-update`) as the first item of the published list. Never use that id for anything else, and never give the card
+  `"fit": "crop"` or a place in `daily.json`: auto-rotation would set it as a wallpaper.
+- The test APK carries a copy of itself, one version higher, to try updating (`-PtestUpdate` in `android.yml`).
+- Self-updating is not allowed on Google Play, and F-Droid does updates itself: a version for a store must drop `update/Updater.kt`'s notice
+  and the two install permissions in the manifest.
+- Left out: a "Wi-Fi only" switch for auto-rotation (user's decision).
+- Save to gallery needs Android 10 (no permission there); older phones don't see the button.

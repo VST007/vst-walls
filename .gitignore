@@ -18,6 +18,7 @@ captures/
 # Generated catalog (built by GitHub Actions)
 site/
 app/src/main/assets/catalog/*.json
+app/src/debug/assets/update/
 
 # Python
 __pycache__/

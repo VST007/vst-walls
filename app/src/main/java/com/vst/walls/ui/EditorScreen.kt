@@ -98,6 +98,7 @@ import com.vst.walls.ui.theme.Surface
 import com.vst.walls.wallpaper.DuotoneColors
 import com.vst.walls.wallpaper.FitMode
 import com.vst.walls.wallpaper.FocusZone
+import com.vst.walls.wallpaper.GallerySaver
 import com.vst.walls.wallpaper.PreviewEffects
 import com.vst.walls.wallpaper.PreviewOverlayMode
 import com.vst.walls.wallpaper.Renderer
@@ -134,6 +135,7 @@ fun EditorScreen(
     onHeart: (WallpaperEditState) -> Unit,
     onClose: () -> Unit,
     onApply: (Target, WallpaperEditState) -> Unit,
+    onSave: (WallpaperEditState) -> Unit,
 ) {
     val context = LocalContext.current
     // Read again when a foldable opens or closes.
@@ -239,7 +241,11 @@ fun EditorScreen(
     }
 
     if (choosingTarget) {
-        TargetSheet(onDismiss = { choosingTarget = false }, onChoose = { onApply(it, edit.value.look) })
+        TargetSheet(
+            onDismiss = { choosingTarget = false },
+            onChoose = { onApply(it, edit.value.look) },
+            onSave = { choosingTarget = false; onSave(edit.value.look) },
+        )
     }
 }
 
@@ -628,7 +634,7 @@ private fun SliderRow(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TargetSheet(onDismiss: () -> Unit, onChoose: (Target) -> Unit) {
+private fun TargetSheet(onDismiss: () -> Unit, onChoose: (Target) -> Unit, onSave: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Surface) {
         Column(
             Modifier.padding(horizontal = 20.dp).padding(bottom = 20.dp),
@@ -649,6 +655,9 @@ private fun TargetSheet(onDismiss: () -> Unit, onChoose: (Target) -> Unit) {
                 Button(onClick = { onChoose(Target.BOTH) }, modifier = Modifier.weight(1f).height(50.dp)) {
                     Text("Both", fontWeight = FontWeight.SemiBold)
                 }
+            }
+            if (GallerySaver.available) TextButton(onClick = onSave, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                Text("Save to gallery instead")
             }
         }
     }

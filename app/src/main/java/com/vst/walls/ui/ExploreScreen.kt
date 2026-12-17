@@ -52,6 +52,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -75,6 +76,7 @@ import com.vst.walls.ui.theme.Muted
 import com.vst.walls.ui.theme.Paper
 import com.vst.walls.ui.theme.SpaceGrotesk
 import com.vst.walls.ui.theme.SurfaceHigh
+import com.vst.walls.update.UpdateState
 import com.vst.walls.work.RotationScheduler
 
 /** "paintings" -> "Paintings". Collection and color ids are lower-case words in the catalog. */
@@ -95,6 +97,8 @@ fun ExploreScreen(
     hasFavorites: Boolean,
     onOpen: (OpenPictures) -> Unit,
     onOwnPhoto: () -> Unit,
+    update: UpdateState.Found?,
+    onUpdate: () -> Unit,
     vm: ExploreViewModel = viewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -110,7 +114,10 @@ fun ExploreScreen(
             verticalItemSpacing = 16.dp,
         ) {
             item(key = "filters", span = StaggeredGridItemSpan.FullLine) {
-                Filters(s, hasFavorites, onOwnPhoto, onChange = vm::search)
+                Column {
+                    if (update != null) UpdateLine(update, onUpdate)
+                    Filters(s, hasFavorites, onOwnPhoto, onChange = vm::search)
+                }
             }
             if (s.results.isEmpty()) {
                 val noFavorites = s.query.collection == ExploreQuery.FAVORITES && !hasFavorites
@@ -131,6 +138,31 @@ fun ExploreScreen(
                 }
             }
         }
+    }
+}
+
+/** The quiet reminder, after the pop-up was closed. */
+@Composable
+private fun UpdateLine(update: UpdateState.Found, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .padding(bottom = 8.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(SurfaceHigh)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Version ${update.release.versionName} is here", color = Paper, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Text(
+            when (update) {
+                is UpdateState.Available, is UpdateState.Failed -> "Update"
+                is UpdateState.Downloading -> update.progress?.let { "${(it * 100).toInt()}%" } ?: "Downloading"
+                is UpdateState.Installing -> "Installing"
+            },
+            color = Amber, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 

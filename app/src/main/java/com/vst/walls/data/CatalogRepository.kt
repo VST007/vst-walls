@@ -29,6 +29,9 @@ class CatalogRepository private constructor(private val context: Context) {
     companion object {
         @Volatile private var instance: CatalogRepository? = null
 
+        /** The same id as in catalog/build.py. */
+        private const val UPDATE_CARD = "app-update"
+
         /** One shared repository, so Today and Explore load the catalog once between them. */
         fun get(context: Context): CatalogRepository = instance ?: synchronized(this) {
             instance ?: CatalogRepository(context.applicationContext).also { instance = it }
@@ -43,8 +46,12 @@ class CatalogRepository private constructor(private val context: Context) {
 
     /** The catalog, kept in memory after the first successful load. */
     suspend fun load(): CatalogData = lock.withLock {
-        loaded ?: read().also { if (it.catalog.items.isNotEmpty()) loaded = it }
+        loaded ?: withoutNotice(read()).also { if (it.catalog.items.isNotEmpty()) loaded = it }
     }
+
+    /** The published list starts with a card that tells 1.0.0 about new versions. From 1.1.0 on, the app has its own notice. */
+    private fun withoutNotice(data: CatalogData) =
+        data.copy(catalog = data.catalog.copy(items = data.catalog.items.filter { it.id != UPDATE_CARD }))
 
     private suspend fun read(): CatalogData = withContext(Dispatchers.IO) {
         val remote = BuildConfig.CATALOG_URL.trim()

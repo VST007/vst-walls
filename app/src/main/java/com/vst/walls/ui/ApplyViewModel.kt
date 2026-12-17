@@ -1,15 +1,19 @@
 package com.vst.walls.ui
 
 import android.app.Application
+import androidx.annotation.RequiresApi
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.vst.walls.data.CatalogItem
+import com.vst.walls.wallpaper.GallerySaver
 import com.vst.walls.wallpaper.Target
 import com.vst.walls.wallpaper.WallpaperEditState
 import com.vst.walls.wallpaper.WallpaperSetter
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Sets wallpapers for every screen, one at a time, and reports how it went. */
 class ApplyViewModel(app: Application) : AndroidViewModel(app) {
@@ -37,6 +41,21 @@ class ApplyViewModel(app: Application) : AndroidViewModel(app) {
                 },
                 onFailure = { "Couldn't set the wallpaper: ${it.message}" },
             )
+        }
+    }
+
+    /** Saves exactly what would be set as the wallpaper. */
+    @RequiresApi(29)
+    fun save(item: CatalogItem, edit: WallpaperEditState) {
+        if (_applying.value) return
+        _applying.value = true
+        viewModelScope.launch {
+            val result = runCatching {
+                val picture = setter.render(item, edit)
+                withContext(Dispatchers.IO) { GallerySaver.save(getApplication(), picture, item.title) }
+            }
+            _applying.value = false
+            _message.value = if (result.isSuccess) "Saved to your gallery" else "Couldn't save the picture: ${result.exceptionOrNull()?.message}"
         }
     }
 

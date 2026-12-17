@@ -159,3 +159,44 @@ def test_the_reserve_lasts_a_year_and_every_week_is_mixed(real):
         week = reserve[i:i + build.PER_WEEK]
         assert len({e["source"] for e in week}) >= 4, i
         assert len({c for e in week for c in e["collections"]} - {"paintings", "prints"}) >= 4, i
+
+
+def release(tag="v1.1.0", **asset):
+    apk = {"name": "vst-walls.apk", "browser_download_url": "https://github.com/x.apk", "digest": "sha256:" + "a" * 64, **asset}
+    return {"tag_name": tag, "html_url": "https://github.com/r", "body": "- **New:** yes\r\n", "assets": [apk, {"name": "x.apk.sha256"}]}
+
+
+def publish(tmp_path, what, *more):
+    (tmp_path / "release.json").write_text(json.dumps(what))
+    out = tmp_path / "site"
+    assert build.main(["--out", str(out), "--release", str(tmp_path / "release.json"), *more]) == 0
+    return out, json.loads((out / "catalog.json").read_text()), json.loads((out / "daily.json").read_text())
+
+
+def test_a_new_version_reaches_both_the_app_and_1_0_0(tmp_path):
+    out, catalog, daily = publish(tmp_path, release())
+    app = json.loads((out / "app.json").read_text())
+    assert (app["versionCode"], app["versionName"], app["sha256"]) == (10100, "1.1.0", "a" * 64)
+    assert app["notes"] == "- **New:** yes\n"
+    card = catalog["items"][0]
+    assert card["id"] == build.UPDATE_CARD and card["title"] == "Version 1.1.0 is here"
+    assert set(card) >= {"id", "title", "source", "sourceUrl", "license", "credit", "image", "thumb"}
+    assert (out / card["image"].rsplit("/", 1)[1]).exists()
+    # It must never become anybody's wallpaper by itself.
+    assert card["fit"] == "blur" and card["id"] not in {d["id"] for d in daily["days"]}
+    assert sum(e["id"] == build.UPDATE_CARD for e in catalog["items"]) == 1
+
+
+def test_the_card_never_trips_the_safety_check(tmp_path):
+    out, with_card, _ = publish(tmp_path, release())
+    live = (out / "catalog.json").as_uri()
+    assert build.UPDATE_CARD not in build.live_ids(live)
+    _, without, _ = publish(tmp_path, release("v1.0.0"), "--live", live)
+    assert without["items"] == with_card["items"][1:]
+
+
+def test_an_odd_release_still_publishes_the_pictures(tmp_path, capsys):
+    for odd in (release(digest=None), release("beta"), {"message": "Not Found"}):
+        out, catalog, _ = publish(tmp_path, odd)
+        assert not (out / "app.json").exists() and catalog["items"][0]["id"] != build.UPDATE_CARD
+        assert "::warning::" in capsys.readouterr().out

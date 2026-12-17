@@ -17,7 +17,7 @@ public domain or CC0 from museums and NASA, and its license and credit travel wi
 1. On your phone (Android 8 or newer), open the [latest release](https://github.com/VST007/vst-walls/releases/latest)
    and download the `.apk` file.
 2. Open it. Android may ask you to allow installs from your browser.
-3. Updates install over the old version and keep your favorites.
+3. From 1.1.0 on, the app tells you about new versions and installs them when you tap Update. Your favorites stay.
 
 Each release lists the APK's SHA-256, so you can check that your download is the original file.
 
@@ -33,6 +33,7 @@ Each release lists the APK's SHA-256, so you can check that your download is the
   a blur that grows toward the bottom, and a Lock / Home screen preview.
 - **Favorites:** the heart keeps a picture together with your look.
 - **Auto-rotation:** the daily pick or your favorites, changed by itself.
+- **Save to gallery:** keeps a finished picture, with your crop and effects (Android 10 or newer).
 - **Your own photos:** the same editor for them. They never leave your phone.
 - **Credits:** every picture shows its source, license and credit line, and its creator if the museum names one.
 
@@ -55,6 +56,7 @@ community/               future community presets and images
   android.yml            tests, puts the catalog into the app, builds the debug APK
   catalog.yml            nightly catalog with the weekly pictures (publishes to GitHub Pages when enabled)
   release.yml            a version tag builds the signed APK for a GitHub Release
+  published.yml          a published release reaches the phones within minutes
 ```
 
 No server: GitHub Actions builds the catalog; phones load images straight from each source's

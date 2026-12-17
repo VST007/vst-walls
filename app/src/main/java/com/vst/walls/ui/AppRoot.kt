@@ -1,5 +1,6 @@
 package com.vst.walls.ui
 
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -40,6 +41,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.vst.walls.BuildConfig
 import com.vst.walls.R
 import com.vst.walls.data.CatalogItem
 import com.vst.walls.ui.theme.Amber
@@ -47,6 +49,8 @@ import com.vst.walls.ui.theme.Ink
 import com.vst.walls.ui.theme.Line
 import com.vst.walls.ui.theme.Muted
 import com.vst.walls.ui.theme.Paper
+import com.vst.walls.update.UpdateState
+import com.vst.walls.update.WhatsNew
 import kotlinx.coroutines.delay
 
 /** The tabs that exist so far. Generate and Settings join when they are built. */
@@ -61,6 +65,7 @@ fun AppRoot() {
     val context = LocalContext.current
     val welcome = remember { Welcome(context) }
     var started by remember { mutableStateOf(welcome.seen) }
+    remember { WhatsNew(context).also { if (!welcome.seen) it.seen = BuildConfig.VERSION_CODE } } // everything is new to a new user
     Crossfade(started, animationSpec = tween(400), label = "welcome") { show ->
         if (show) {
             Tabs()
@@ -76,7 +81,11 @@ fun AppRoot() {
 
 /** Tabs, plus the two full-screen layers on top of them: an opened artwork and the editor. */
 @Composable
-private fun Tabs(applyVm: ApplyViewModel = viewModel(), favoritesVm: FavoritesViewModel = viewModel()) {
+private fun Tabs(
+    applyVm: ApplyViewModel = viewModel(),
+    favoritesVm: FavoritesViewModel = viewModel(),
+    updateVm: UpdateViewModel = viewModel(),
+) {
     val applying by applyVm.applying.collectAsStateWithLifecycle()
     val message by applyVm.message.collectAsStateWithLifecycle()
     val looks by favoritesVm.looks.collectAsStateWithLifecycle()
@@ -109,6 +118,21 @@ private fun Tabs(applyVm: ApplyViewModel = viewModel(), favoritesVm: FavoritesVi
     }
 
     val showBar = opened == null && editing == null
+
+    // After an update: what it brought. Then, once for each newer version: that it's there.
+    val context = LocalContext.current
+    val versions = remember { WhatsNew(context) }
+    val news = remember { if (versions.seen < BuildConfig.VERSION_CODE) versions.highlights() else emptyList() }
+    var showNews by rememberSaveable { mutableStateOf(news.isNotEmpty()) }
+    val update by updateVm.state.collectAsStateWithLifecycle()
+    var showUpdate by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(update, showNews, showBar) {
+        val release = (update as? UpdateState.Available)?.release
+        if (release != null && !showNews && showBar && release.versionCode > versions.offered) {
+            versions.offered = release.versionCode
+            showUpdate = true
+        }
+    }
     // Waits a moment, so a wallpaper that is about to be set can still read its photo.
     LaunchedEffect(showBar, applying) {
         if (showBar && !applying) {
@@ -138,6 +162,7 @@ private fun Tabs(applyVm: ApplyViewModel = viewModel(), favoritesVm: FavoritesVi
                         editing = null
                         applyVm.apply(editItem, target, edit)
                     },
+                    onSave = { if (Build.VERSION.SDK_INT >= 29) applyVm.save(editItem, it) },
                 )
                 open != null -> {
                     val explore = viewModel<ExploreViewModel>()
@@ -164,6 +189,8 @@ private fun Tabs(applyVm: ApplyViewModel = viewModel(), favoritesVm: FavoritesVi
                     ExploreScreen(
                         gridState,
                         hasFavorites = looks.isNotEmpty(),
+                        update = update as? UpdateState.Found,
+                        onUpdate = { showUpdate = true },
                         onOpen = { opened = it },
                         onOwnPhoto = {
                             photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -172,6 +199,16 @@ private fun Tabs(applyVm: ApplyViewModel = viewModel(), favoritesVm: FavoritesVi
                 }
             }
         }
+    }
+
+    val found = update as? UpdateState.Found
+    if (showNews) {
+        WhatsNewSheet(news) {
+            versions.seen = BuildConfig.VERSION_CODE
+            showNews = false
+        }
+    } else if (showUpdate && found != null) {
+        UpdateSheet(found, onUpdate = updateVm::update, onDismiss = { showUpdate = false })
     }
 }
 

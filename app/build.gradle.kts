@@ -14,12 +14,16 @@ android {
         minSdk = 26
         targetSdk = 36
         // 1.2.3 -> 10203. Raise both for every release; the git tag must be "v" + versionName.
-        versionCode = 10000
-        versionName = "1.0.0"
+        versionCode = 10100
+        versionName = "1.1.0"
+        // A test build one version higher, which android.yml packs into the normal test build to try updating (-PtestUpdate).
+        if (project.hasProperty("testUpdate")) versionCode = versionCode!! + 1
 
         // Where the app downloads the nightly catalog (GitHub Pages, see catalog.yml).
         // Until it is published, or without internet, the app uses the catalog bundled into the APK.
         buildConfigField("String", "CATALOG_URL", "\"https://vst007.github.io/vst-walls/\"")
+        // The newest published release, written by the same job.
+        buildConfigField("String", "UPDATE_URL", "\"https://vst007.github.io/vst-walls/app.json\"")
     }
 
     // One fixed debug key in the repo, so every CI build is signed the same way and a new
@@ -44,6 +48,9 @@ android {
 
     buildTypes {
         debug {
+            // The real update would install the real app, so a test build only knows the pretend update inside it.
+            buildConfigField("String", "UPDATE_URL", "\"asset:update/app.json\"")
+            if (project.hasProperty("testUpdate")) versionNameSuffix = "-updated"
             applicationIdSuffix = ".debug" // a separate app, so test and release versions install side by side
             signingConfig = signingConfigs.getByName("debug")
         }
@@ -52,6 +59,9 @@ android {
             signingConfig = signingConfigs.findByName("release")
         }
     }
+
+    // release-notes/<version>.md is also the app's What's new.
+    sourceSets.getByName("main").assets.srcDir("../release-notes")
 
     // Leaves out a block that only Google can read. F-Droid doesn't accept it.
     dependenciesInfo {

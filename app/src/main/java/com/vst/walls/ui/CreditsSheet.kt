@@ -1,7 +1,11 @@
 package com.vst.walls.ui
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,6 +40,7 @@ import com.vst.walls.ui.theme.Muted
 import com.vst.walls.ui.theme.Paper
 import com.vst.walls.ui.theme.SpaceGrotesk
 import com.vst.walls.ui.theme.Surface
+import com.vst.walls.update.WhatsNew
 
 /** Where the pictures come from, the app's version and license, and the license texts. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -56,10 +61,21 @@ fun CreditsSheet(onDismiss: () -> Unit) {
 
 private val SheetPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 20.dp)
 
+private fun share(context: Context) {
+    val text = "VST Walls: real art and space photos as wallpapers, free and without ads. ${AppLinks.RELEASES}"
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+    runCatching { context.startActivity(Intent.createChooser(send, null)) }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun About(onRead: (Credits.Notice) -> Unit) {
     val uri = LocalUriHandler.current
     fun open(link: String) { runCatching { uri.openUri(link) } }
+    val context = LocalContext.current
+    val news = remember { WhatsNew(context).highlights() }
+    var showNews by remember { mutableStateOf(false) }
+    if (showNews) WhatsNewSheet(news, onDismiss = { showNews = false })
 
     LazyColumn(contentPadding = SheetPadding) {
         item {
@@ -68,9 +84,12 @@ private fun About(onRead: (Credits.Notice) -> Unit) {
                 "Free and open source, from the VelianSpeaksTech channel. No ads, no accounts, no tracking.",
                 color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp),
             )
-            Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 TextButton(onClick = { open(AppLinks.REPO) }, contentPadding = PaddingValues(0.dp)) { Text("Source code") }
                 TextButton(onClick = { open(AppLinks.PRIVACY) }, contentPadding = PaddingValues(0.dp)) { Text("Privacy") }
+                TextButton(onClick = { open(AppLinks.YOUTUBE) }, contentPadding = PaddingValues(0.dp)) { Text("YouTube") }
+                if (news.isNotEmpty()) TextButton(onClick = { showNews = true }, contentPadding = PaddingValues(0.dp)) { Text("What\u2019s new") }
+                TextButton(onClick = { share(context) }, contentPadding = PaddingValues(0.dp)) { Text("Share the app") }
             }
             Section("Pictures")
         }

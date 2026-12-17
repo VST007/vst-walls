@@ -6,6 +6,8 @@ import java.net.URLEncoder
 object AppLinks {
     const val REPO = "https://github.com/VST007/vst-walls"
     const val PRIVACY = "$REPO/blob/main/PRIVACY.md"
+    const val RELEASES = "$REPO/releases/latest"
+    const val YOUTUBE = "https://www.youtube.com/@velianspeakstech"
 
     /** A new issue with the image already filled in. The names match .github/ISSUE_TEMPLATE/image-report.yml. */
     fun reportImage(item: CatalogItem): String = "$REPO/issues/new?" + listOf(
