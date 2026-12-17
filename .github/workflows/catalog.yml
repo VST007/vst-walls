@@ -2,7 +2,8 @@ name: Nightly catalog
 
 # Every night: publishes catalog/pool.json up to today, which adds 12 new pictures every 7 days from WEEKLY_START on.
 # Also tells phones about the newest published release (app.json); published.yml starts it right after a release.
-# By hand with "collect": asks the museums for more pictures and gives back a longer pool.json. Steps: RELEASING.md.
+# By hand with "collect": asks the museums for more pictures and gives back a longer pool.json.
+# With "stories": asks them for their texts about the pictures. Steps: RELEASING.md.
 on:
   schedule:
     - cron: "17 2 * * *"   # 02:17 UTC every night
@@ -12,6 +13,10 @@ on:
         description: "Look for more pictures until the pool holds this many (0 = just publish)"
         type: number
         default: 0
+      stories:
+        description: "Ask the museums for the stories behind the pictures (gives back pool.json, publishes nothing)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -40,8 +45,27 @@ jobs:
           name: pool
           path: catalog/pool.json
 
+  stories:
+    if: ${{ inputs.stories && !(inputs.collect > 0) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install pillow
+          python catalog/stories.py --raw raw.json --print-raw
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pool-with-stories
+          path: |
+            catalog/pool.json
+            raw.json
+
   build:
-    if: ${{ !(inputs.collect > 0) }}
+    if: ${{ !(inputs.collect > 0) && !inputs.stories }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
