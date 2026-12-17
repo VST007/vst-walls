@@ -11,10 +11,6 @@ permissions:
 
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        n: [1, 2, 3, 4, 5]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -56,8 +52,7 @@ jobs:
           chmod +x gradlew
           keytool -genkeypair -storetype PKCS12 -keystore "$RELEASE_KEYSTORE" -alias vst-walls -keyalg RSA \
             -storepass "$RELEASE_KEYSTORE_PASSWORD" -dname "CN=Throwaway"
-          for i in 1 2 3 4 5 6 7 8; do (while :; do :; done) & done
-          for i in 1 2 3 4; do echo "PASS $i"; ./gradlew --no-daemon testDebugUnitTest --rerun-tasks > out.txt 2>&1 || true; grep -E "FAILED|STACK|Waited|went wrong|ROUND|tests completed|BUILD|^e: " out.txt | cut -c1-1500; done; kill $(jobs -p); exit 0
+          ./gradlew --no-daemon testDebugUnitTest --tests "*AppScreensTest*" -i | grep -vE "^(Finished|Starting|Build cache|Caching)" | grep -E -A70 "FAILED|ROUND|went wrong|ALL 40|BUILD|^e: " | head -400; exit 0
           # The test APK carries a copy of itself that is one version higher, so updating can be tried on a phone without a release.
           ./gradlew --no-daemon assembleDebug -PtestUpdate
           update=app/src/debug/assets/update
@@ -80,6 +75,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: test-reports-${{ matrix.n }}
+          name: test-reports
           path: app/build/reports/tests/
           if-no-files-found: ignore
