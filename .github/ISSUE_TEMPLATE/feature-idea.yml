@@ -1,0 +1,25 @@
+name: Suggest a feature
+description: An idea for VST Walls.
+title: "Idea: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public, so please don't include personal details.
+        Is your idea [already here](https://github.com/VST007/vst-walls/issues?q=is%3Aissue+label%3Aenhancement)? Give it a thumbs-up instead.
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it help?
+  - type: input
+    id: app-version
+    attributes:
+      label: App version
+      description: The app fills this in for you.

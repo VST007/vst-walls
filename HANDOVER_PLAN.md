@@ -16,9 +16,9 @@ If feature 4 or 5 gets stuck, tell the user: the release goes out without it.
 | 2 | Share a picture | [x] built, phone-tested by the user on 17 Dec 2026 |
 | 3 | Matching pair | [x] built, phone-tested by the user on 17 Dec 2026 |
 | 4 | Story behind each picture | [x] built, phone-tested by the user on 17 Dec 2026 |
-| 5 | Moods | [x] built, waits for the phone test |
-| - | Suggest a feature (link in the app and README), see below | [ ] after Moods |
-| - | What's new, README, `PRIVACY.md`, credits, this file | [ ] at the end |
+| 5 | Moods | [x] built, phone-tested by the user on 17 Dec 2026 |
+| - | Suggest a feature (link in the app and README) | [x] built; its form opens only once it is on `main` |
+| - | What's new, README, `PRIVACY.md`, credits, this file | [x] done. **Next: the user's last test, then ask before merging PR #5, then RELEASING.md** |
 | - | Shorten this file: move the history to `HANDOVER_HISTORY.md`, keep only what new work needs (asked by the user on 17 Dec 2026) | [ ] only after 1.2.0 is released; remind the user then |
 
 The version is already 1.2.0 (10200). Add one `- **Title:** text` line to `release-notes/1.2.0.md` with each feature (6 at most; it is the app's What's new).
@@ -67,7 +67,7 @@ The release notes now have all 6 lines.
   nothing, and prints the texts packed in its log (lines starting with RAW: base64 of gzipped JSON), which `gh run view --log` can read.
   **Never start that workflow on this branch without an input: it would publish the branch's catalog to everyone.**
 
-**5. Moods** (built, waiting for the user's phone test): `catalog/moods.json` (id to moods, the approved choices), `catalog/moods.py` (`apply` writes them into
+**5. Moods** (done): `catalog/moods.json` (id to moods, the approved choices), `catalog/moods.py` (`apply` writes them into
 `pool.json`, `sheets` prints small pictures in the workflow's log), `moods` in `CatalogItem`, `mood` in `ExploreQuery`, `MoodChip` in `ExploreScreen.kt`, `SmallMenu` in `Chips.kt`.
 - One "Mood" chip, first in Explore's row. The chosen mood takes its place in amber with an x; a tap on it clears. A mood or a category, never both. Search and color still combine.
 - 209 pictures, sorted by eye on 17 Dec 2026: Calm 60, Dark 53, Stormy 48, Cozy 59 (55, 46, 44 and 48 of them in the launch set). The user approved the first 193 and then
@@ -75,13 +75,8 @@ The release notes now have all 6 lines.
 - To look at more: `gh workflow run catalog.yml --ref <branch> -f moods="id id id" -f collect=0`; the `RAW` lines in its log are base64 of a zip of contact sheets.
 - The app takes any mood the catalog names, so a new one needs no app update.
 
-**Suggest a feature** (asked by the user on 17 Dec 2026: in the README, and in the app's info sheet). The user leans to GitHub only: the leanest way, and whoever really wants a feature won't mind an account:
-- One text link "Suggest a feature" in `CreditsSheet.kt`, in the row with What's new and Share the app. It opens a short GitHub form with the app's version filled in
-  (new `.github/ISSUE_TEMPLATE/feature-idea.yml` and `AppLinks.suggestFeature()`, like `reportImage`). No new icon, no server, no data collected by the app.
-- The form: "What would you like?" (required) and "Why would it help?" (optional). People can vote with a thumbs-up on ideas that are already there.
-- Nothing else: no Google Form, no pop-up, no reminder, no extra text about YouTube comments (the sheet already has a YouTube link).
-- The form works only once it is on `main`, so before the merge it can't be tried from a test build.
-- README: a short "Ideas" section with the link to the form.
+**Suggest a feature** (done): `AppLinks.suggestFeature`, a text link in `CreditsSheet.kt`, `.github/ISSUE_TEMPLATE/feature-idea.yml`, "Ideas" in the README. GitHub only, by the
+user's choice: no Google Form, pop-up, reminder or server. After the merge, open the link once from a phone to see that the form comes up with the version filled in.
 
 **The user's idea behind it (17 Dec 2026):** the cultural side matters: people learn about real art by real people. Keep that calm: no quizzes, lessons or "learn" tab.
 AI helped write the code; it never makes the art or the stories.

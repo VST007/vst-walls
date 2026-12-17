@@ -594,6 +594,7 @@ class AppScreensTest {
             waitFor(hasContentDescription("About and credits"))
             compose.onNodeWithContentDescription("About and credits").performClick()
             waitFor(hasText("VST Walls ${BuildConfig.VERSION_NAME}"))
+            compose.onNodeWithText("Suggest a feature").assertIsDisplayed()
             compose.onNodeWithText(Credits.sources.first().name).assertIsDisplayed()
             if (!sideways) {
                 compose.onNodeWithText("Space Grotesk font").performClick()

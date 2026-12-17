@@ -26,8 +26,12 @@ Each release lists the APK's SHA-256, so you can check that your download is the
 - **Welcome:** the first time the app opens, one short screen over the picture of the day says what VST Walls is.
 - **Today:** one picture a day from The Met, the Cleveland Museum of Art, the National Gallery of Art, the Rijksmuseum or NASA.
 - **Explore:** about 2,000 pictures from the same places and the Art Institute of Chicago, and 12 new ones every week, with search,
-  collections and a color filter. Pictures grow and fade in as you scroll, unless animations are off in the phone's settings.
+  collections, a color filter and four moods (Calm, Dark, Stormy, Cozy: small sets, chosen by eye). Pictures grow and fade in as you scroll, unless animations are off in the phone's settings.
   Open one and swipe to the next, or tap it to see it alone and zoom in.
+- **Stories:** many pictures come with a few sentences from their own museum.
+- **Matching pair:** two works by the same artist, one for the lock screen and one for the home screen.
+- **Share a picture:** sends it to a friend with its title, artist and museum.
+- **Not for me:** a picture you hide never comes up by itself again, until you bring it back.
 - **Editor:** pinch, twist and drag; crop or gradient fade; blur, dim, contrast and saturation.
   Filters (OLED Noir, Duotone in five color pairs, Film grain, Ribbed glass, Glow), a focus circle that stays sharp, a vignette,
   a blur that grows toward the bottom, and a Lock / Home screen preview.
@@ -39,6 +43,11 @@ Each release lists the APK's SHA-256, so you can check that your download is the
 
 No ads, no accounts, no tracking: see [PRIVACY.md](PRIVACY.md). No AI-made images in the catalog.
 
+## Ideas
+
+Missing something? [Suggest a feature](https://github.com/VST007/vst-walls/issues/new?template=feature-idea.yml) (needs a free GitHub account),
+or give a thumbs-up to [an idea that is already there](https://github.com/VST007/vst-walls/issues?q=is%3Aissue+label%3Aenhancement).
+
 ## How it is built
 
 ```text
@@ -46,6 +55,8 @@ catalog/                 Python catalog builder + tests
   collect.py             asks the museums, checks every license, adds to pool.json (by hand, rarely)
   pool.json              the pictures in their order of release: the launch set, then the weekly reserve
   build.py               publishes the pool up to a date: catalog.json + daily.json
+  stories.py             asks the museums for their texts about the pictures
+  moods.json, moods.py   which pictures are Calm, Dark, Stormy or Cozy
   colors.py              reads each thumbnail's main colors (needs Pillow)
   sources.json           which sources and searches collect.py uses
   blocklist.txt          reported images that stay out

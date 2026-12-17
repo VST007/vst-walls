@@ -90,6 +90,9 @@ private fun About(onRead: (Credits.Notice) -> Unit) {
                 TextButton(onClick = { open(AppLinks.YOUTUBE) }, contentPadding = PaddingValues(0.dp)) { Text("YouTube") }
                 if (news.isNotEmpty()) TextButton(onClick = { showNews = true }, contentPadding = PaddingValues(0.dp)) { Text("What\u2019s new") }
                 TextButton(onClick = { share(context) }, contentPadding = PaddingValues(0.dp)) { Text("Share the app") }
+                TextButton(onClick = { open(AppLinks.suggestFeature(BuildConfig.VERSION_NAME)) }, contentPadding = PaddingValues(0.dp)) {
+                    Text("Suggest a feature")
+                }
             }
             Section("Pictures")
         }

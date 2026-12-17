@@ -16,13 +16,21 @@ import java.net.URLDecoder
 class AboutTest {
     private val hour = 60 * 60 * 1000L
 
+    private fun fields(link: String) = URI(link).rawQuery.split("&")
+        .associate { it.substringBefore("=") to URLDecoder.decode(it.substringAfter("="), "UTF-8") }
+
+    @Test fun `the idea link fills in the version`() {
+        val fields = fields(AppLinks.suggestFeature("1.2.0-debug"))
+        assertEquals("1.2.0-debug", fields["app-version"])
+        assertTrue("id: app-version\n" in File("../.github/ISSUE_TEMPLATE/${fields["template"]}").readText())
+    }
+
     @Test fun `the report link fills in the image, whatever is in its title`() {
         val item = CatalogItem(
             id = "met-42", title = "Café & Night #2 = 100% \u201cblue\u201d", source = "The Met",
             sourceUrl = "https://example.org/a?b=1&c=2", license = "CC0-1.0", credit = "", image = "", thumb = "",
         )
-        val fields = URI(AppLinks.reportImage(item)).rawQuery.split("&")
-            .associate { it.substringBefore("=") to URLDecoder.decode(it.substringAfter("="), "UTF-8") }
+        val fields = fields(AppLinks.reportImage(item))
         assertEquals("Image report: ${item.title}", fields["title"])
         assertEquals(item.id, fields["image-id"])
         assertEquals(item.title, fields["image-title"])
