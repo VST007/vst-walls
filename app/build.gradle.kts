@@ -48,6 +48,8 @@ android {
 
     buildTypes {
         debug {
+            // The published catalog doesn't know what is still being built, so a test build shows the one inside it.
+            buildConfigField("String", "CATALOG_URL", "\"\"")
             // The real update would install the real app, so a test build only knows the pretend update inside it.
             buildConfigField("String", "UPDATE_URL", "\"asset:update/app.json\"")
             if (project.hasProperty("testUpdate")) versionNameSuffix = "-updated"

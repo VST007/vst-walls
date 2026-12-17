@@ -57,6 +57,7 @@ The release notes now have 5 of at most 6 lines: exactly room for Moods.
 - 2 or 3 whole sentences of the museum's own text, never rewritten. A tap opens About with the story on top and "Source: <museum>, shortened" under it.
 - 736 of the 2,000 launch pictures have one (Cleveland 277, Chicago 173, Rijksmuseum 161, NASA 125), 903 of the whole pool. Never promise "every picture".
 - The Met and the National Gallery of Art allow only basic facts: no stories from them. Chicago's text is CC BY 4.0, so its license is linked under the story.
+- Test builds show the catalog inside them and never download the published one, which lacks unfinished features (found on the user's phone).
 - Today's card never shows it, its About sheet does. A phone turned sideways has no room for the two lines.
 - Favorites saved earlier get the catalog's newer entry in Explore (`refreshFavorites` in `ExploreViewModel`), so they get their story too.
 - Museum servers are blocked in Claude's sandbox, and so are artifact downloads. The "Nightly catalog" workflow with `stories` ticked asks them, publishes

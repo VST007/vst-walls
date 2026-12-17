@@ -353,6 +353,25 @@ class AppScreensTest {
         }
     }
 
+    /** Otherwise new things in the catalog stay invisible in a test build, because the published one lacks them. */
+    @Test
+    fun `a test build ignores what an older build downloaded`() {
+        val app = RuntimeEnvironment.getApplication()
+        assertEquals("", BuildConfig.CATALOG_URL)
+        fun origin() = runBlocking {
+            forgetCatalog()
+            CatalogRepository.get(app).load().origin
+        }
+        try {
+            assertEquals("downloaded", origin())
+            val info = shadowOf(app.packageManager).getInternalMutablePackageInfo(app.packageName)
+            info.lastUpdateTime = System.currentTimeMillis() + 60_000
+            assertTrue(origin() != "downloaded")
+        } finally {
+            forgetCatalog()
+        }
+    }
+
     @Test @Config(qualifiers = "w411dp-h891dp-port")
     fun `story behind a picture`() {
         val app = RuntimeEnvironment.getApplication()
