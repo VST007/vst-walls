@@ -15,8 +15,8 @@ If feature 4 or 5 gets stuck, tell the user: the release goes out without it.
 | 1 | Not for me | [x] built, phone-tested by the user on 17 Dec 2026 |
 | 2 | Share a picture | [x] built, phone-tested by the user on 17 Dec 2026 |
 | 3 | Matching pair | [x] built, phone-tested by the user on 17 Dec 2026 |
-| 4 | Story behind each picture | [ ] next |
-| 5 | Moods | [ ] |
+| 4 | Story behind each picture | [ ] built and tested by GitHub, waiting for the user's phone test |
+| 5 | Moods | [ ] next, after the user says Story is good |
 | - | What's new, README, `PRIVACY.md`, credits, this file | [ ] at the end |
 
 The version is already 1.2.0 (10200). Add one `- **Title:** text` line to `release-notes/1.2.0.md` with each feature (6 at most; it is the app's What's new).
@@ -48,19 +48,20 @@ the `FileProvider` in the manifest (`res/xml/shared_files.xml`).
 
 **Bug fix, asked by the user on 17 Dec 2026** (done, phone-tested the same day): every picture starts in Crop, also in auto-rotation and pairs. Before, small ones started
 in Gradient fade. `isOldStartingFade` corrects hearts that had saved that fade (favorites file version 1 -> 2); a fade the user chose stays.
-The release notes now have 4 of at most 6 lines: exactly room for Story and Moods.
+The release notes now have 5 of at most 6 lines: exactly room for Moods.
 
 **For tests:** `AppScreensTest` starts every test with its own app and catalog (`freshApp()`). A test with other pictures writes `catalog.json` and calls it again.
 
-**4. Story:** 2 or 3 whole sentences of the museum's own text, never rewritten. A tap on the two lines opens the existing About sheet, with the full story on top and
-"Source: <museum>" under it. New optional catalog fields with default values, filled by `catalog/collect.py` into `pool.json` without reordering or removing lines.
-License of each museum's TEXT, checked on 17 Dec 2026:
-- **Cleveland:** the whole dataset is CC0, with `description` and `did_you_know` (https://openaccess-api.clevelandart.org/). Contains HTML tags to remove.
-- **Art Institute of Chicago:** `description` is CC BY 4.0, the rest CC0 (https://api.artic.edu/docs/). So name the museum, link the license, and say the text is shortened.
-- **The Met, National Gallery of Art:** clear permission only for basic facts. No stories from them unless a clear license for the text turns up.
-- **Rijksmuseum:** its data is CC0, but much is in Dutch, and the app is English only. **NASA:** not checked yet. Check both first.
-- At most about 700 of the 2,000 launch pictures can have one. Never promise "every picture"; say "many pictures".
-- Museum servers are blocked in Claude's sandbox. Collecting runs on GitHub (the "Nightly catalog" workflow).
+**4. Story** (built): `catalog/stories.py` (asks the museums, picks the sentences, says why each museum's text is allowed), fields `story`, `storyLicense`,
+`storyShortened` in `pool.json` and `CatalogItem`, two lines on the card and the full text in `InfoSheet`, both in `ArtworkScreen.kt`.
+- 2 or 3 whole sentences of the museum's own text, never rewritten. A tap opens About with the story on top and "Source: <museum>, shortened" under it.
+- 736 of the 2,000 launch pictures have one (Cleveland 277, Chicago 173, Rijksmuseum 161, NASA 125), 903 of the whole pool. Never promise "every picture".
+- The Met and the National Gallery of Art allow only basic facts: no stories from them. Chicago's text is CC BY 4.0, so its license is linked under the story.
+- Today's card never shows it, its About sheet does. A phone turned sideways has no room for the two lines.
+- Favorites saved earlier get the catalog's newer entry in Explore (`refreshFavorites` in `ExploreViewModel`), so they get their story too.
+- Museum servers are blocked in Claude's sandbox, and so are artifact downloads. The "Nightly catalog" workflow with `stories` ticked asks them, publishes
+  nothing, and prints the texts packed in its log (lines starting with RAW: base64 of gzipped JSON), which `gh run view --log` can read.
+  **Never start that workflow on this branch without an input: it would publish the branch's catalog to everyone.**
 
 **5. Moods** (Calm, Dark, Stormy, Cozy): one "Mood" chip with a small arrow, first in Explore's row, before Favorites. It opens a small menu; the chosen mood replaces the
 label, in amber with an x that clears it. All other chips stay exactly as they are. A mood or a category, never both: choosing one clears the other. Search and color still combine.
