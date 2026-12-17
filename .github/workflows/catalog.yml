@@ -3,7 +3,7 @@ name: Nightly catalog
 # Every night: publishes catalog/pool.json up to today, which adds 12 new pictures every 7 days from WEEKLY_START on.
 # Also tells phones about the newest published release (app.json); published.yml starts it right after a release.
 # By hand with "collect": asks the museums for more pictures and gives back a longer pool.json.
-# With "stories": asks them for their texts about the pictures. Steps: RELEASING.md.
+# With "stories": asks them for their texts about the pictures. With "moods": prints small pictures to sort by mood. Steps: RELEASING.md.
 on:
   schedule:
     - cron: "17 2 * * *"   # 02:17 UTC every night
@@ -17,6 +17,10 @@ on:
         description: "Ask the museums for the stories behind the pictures (gives back pool.json, publishes nothing)"
         type: boolean
         default: false
+      moods:
+        description: "Picture ids, with spaces between: prints them small in the log, to choose their moods (publishes nothing)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -65,8 +69,23 @@ jobs:
             catalog/pool.json
             raw.json
 
+  moods:
+    if: ${{ inputs.moods && !inputs.stories && !(inputs.collect > 0) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - env:
+          IDS: ${{ inputs.moods }}
+        run: |
+          pip install pillow
+          python catalog/moods.py sheets $IDS
+
   build:
-    if: ${{ !(inputs.collect > 0) && !inputs.stories }}
+    if: ${{ !(inputs.collect > 0) && !inputs.stories && !inputs.moods }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
