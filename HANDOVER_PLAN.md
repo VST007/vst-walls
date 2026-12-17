@@ -13,9 +13,9 @@ If feature 4 or 5 gets stuck, tell the user: the release goes out without it.
 | # | Feature | Status |
 | --- | --- | --- |
 | 1 | Not for me | [x] built, phone-tested by the user on 17 Dec 2026 |
-| 2 | Share a picture | [ ] next |
-| 3 | Matching pair | [ ] then update this file and tell the user if a fresh chat saves tokens |
-| 4 | Story behind each picture | [ ] |
+| 2 | Share a picture | [x] built, phone-tested by the user on 17 Dec 2026 |
+| 3 | Matching pair | [x] built, all checks pass; **waits for the user's phone test** (ask before starting 4) |
+| 4 | Story behind each picture | [ ] next |
 | 5 | Moods | [ ] |
 | - | What's new, README, `PRIVACY.md`, credits, this file | [ ] at the end |
 
@@ -36,21 +36,17 @@ Today gets only the three dots, never the story lines or the pair row.
 - The list opens from the clock icon's sheet; its line shows only when something is hidden.
 - The messages at the bottom use the theme's `inverse*` colors and cover exactly the card's row of buttons.
 
-**2. Share a picture:** first entry in `MoreMenu`, above "About this image", in Explore and Today. Android's normal share menu. Sends the picture file (through a
-`FileProvider`, from the cache, the whole picture without edits) with a text: title, artist, year, museum, and "Shared from VST Walls" with `AppLinks.RELEASES`.
-Leave out blank fields (150 pictures have no artist). Own photos have no menu, so nothing to share. Share the app already exists in `ui/CreditsSheet.kt` (`share`).
-Needs: `ui/ArtworkScreen.kt`, `ui/CreditsSheet.kt`, `data/AppLinks.kt`, `data/CatalogModels.kt`, `wallpaper/WallpaperSetter.kt`, `ui/AppRoot.kt`, the manifest, `AppScreensTest.kt`.
+**2. Share a picture** (done): `wallpaper/PictureSharer.kt` (file in `cacheDir/shared`, at most 3000 px, plus the text), `share` in `ApplyViewModel`,
+the `FileProvider` in the manifest (`res/xml/shared_files.xml`).
 
-**3. Matching pair:** the row opens a bottom sheet: "Two works by <artist>", two phone-shaped previews side by side with "Lock" and "Home" under them,
-the grey line "Drag a picture to move it", then Swap (outlined) and Set both (amber).
-- The opened picture is always one of the two; the second is chosen by a fixed rule, best one first (same collections and colors), never a hidden one or another print of the same work.
-- Suitable = `fit` is `crop`. That leaves out all Art Institute of Chicago pictures, which are too small to fill a screen.
-- Same artist: compare `creator` without brackets, without Japanese letters, lower case: "Utagawa Hiroshige (Japanese, 1797–1858)", "Utagawa Hiroshige (I)" and
-  "Utagawa Hiroshige 歌川 広重" are one person, "Utagawa Hiroshige II" is another. Not artists: blank, anonymous, unidentified, unknown, "American 19th Century" and the
-  like, and everything from NASA. A rough count gives about 200 artists with about 900 pictures.
-- Dragging changes `offsetX` / `offsetY` of each picture's `WallpaperEditState`; start from `startingLook`. Draw and set through `Renderer` / `WallpaperSetter` like everything else.
-- Setting is two calls (lock, then home). If the second fails, say so plainly.
-- Good test pair, both Cleveland: `cma-111654` (red Fuji) and `cma-118800` (stormy Fuji).
+**3. Matching pair** (done): `data/MatchingPairs.kt` (who is the same artist, which picture fits best), `ui/PairViewModel.kt`, `ui/PairSheet.kt`,
+`onPair` in `ArtworkScreen.kt`, `applyPair` in `ApplyViewModel`, `WallpaperTransform.drag` (never shows an empty edge).
+- The row sits between the byline and the buttons, under a thin divider. Feature 4's two story lines go right above that divider.
+- 1,080 of the 2,623 pictures in `pool.json` get a partner, by 241 artists. Never Art Institute of Chicago, NASA or unknown artists.
+- Almost the same title = another print of the same work, so never a pair. Also skips a few real pairs (Waterloo Bridge at dusk / at sunset); that is on purpose.
+- Both wallpapers are drawn before the first is set. If the home screen fails after the lock screen worked, the message says so.
+
+**For tests:** `AppScreensTest` starts every test with its own app and catalog (`freshApp()`). A test with other pictures writes `catalog.json` and calls it again.
 
 **4. Story:** 2 or 3 whole sentences of the museum's own text, never rewritten. A tap on the two lines opens the existing About sheet, with the full story on top and
 "Source: <museum>" under it. New optional catalog fields with default values, filled by `catalog/collect.py` into `pool.json` without reordering or removing lines.
