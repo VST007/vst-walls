@@ -29,9 +29,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -185,14 +187,15 @@ private fun Filters(
         }
         SearchField(query.text, onChange = { onChange(query.copy(text = it)) })
 
-        if (s.collections.isNotEmpty()) {
+        if (s.collections.isNotEmpty() || s.moods.isNotEmpty()) {
             Row(
                 Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                if (s.moods.isNotEmpty()) MoodChip(s.moods, query.mood, onChange = { onChange(query.withMood(it)) })
                 s.collections.forEach { id ->
                     val on = query.collection == id
-                    ChoiceChip(collectionLabel(id), on) { onChange(query.copy(collection = if (on) null else id)) }
+                    ChoiceChip(collectionLabel(id), on) { onChange(query.withCollection(if (on) null else id)) }
                 }
             }
         }
@@ -212,6 +215,36 @@ private fun Filters(
             if (s.results.size == 1) "1 image" else "${s.results.size} images",
             color = Muted, fontSize = 12.sp,
         )
+    }
+}
+
+/** One chip for all moods: it opens a small menu. A chosen mood takes its place, and a tap clears it, as with every chip. */
+@Composable
+private fun MoodChip(moods: List<String>, chosen: String?, onChange: (String?) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        ChoiceChip(
+            chosen?.let(::collectionLabel) ?: "Mood",
+            selected = chosen != null,
+            trailingIcon = {
+                Icon(
+                    if (chosen != null) Icons.Filled.Clear else Icons.Filled.ArrowDropDown,
+                    contentDescription = if (chosen != null) "Clear mood" else "Choose a mood",
+                    modifier = Modifier.size(if (chosen != null) 16.dp else 20.dp),
+                )
+            },
+        ) { if (chosen != null) onChange(null) else open = true }
+        SmallMenu(open, onDismiss = { open = false }) {
+            moods.forEach { id ->
+                DropdownMenuItem(
+                    text = { Text(collectionLabel(id), color = Paper, fontSize = 14.sp) },
+                    onClick = {
+                        open = false
+                        onChange(id)
+                    },
+                )
+            }
+        }
     }
 }
 

@@ -16,7 +16,7 @@ If feature 4 or 5 gets stuck, tell the user: the release goes out without it.
 | 2 | Share a picture | [x] built, phone-tested by the user on 17 Dec 2026 |
 | 3 | Matching pair | [x] built, phone-tested by the user on 17 Dec 2026 |
 | 4 | Story behind each picture | [x] built, phone-tested by the user on 17 Dec 2026 |
-| 5 | Moods | [ ] **next: start here** |
+| 5 | Moods | [x] built, waits for the phone test |
 | - | Suggest a feature (link in the app and README), see below | [ ] after Moods |
 | - | What's new, README, `PRIVACY.md`, credits, this file | [ ] at the end |
 | - | Shorten this file: move the history to `HANDOVER_HISTORY.md`, keep only what new work needs (asked by the user on 17 Dec 2026) | [ ] only after 1.2.0 is released; remind the user then |
@@ -51,7 +51,7 @@ the `FileProvider` in the manifest (`res/xml/shared_files.xml`).
 
 **Bug fix, asked by the user on 17 Dec 2026** (done, phone-tested the same day): every picture starts in Crop, also in auto-rotation and pairs. Before, small ones started
 in Gradient fade. `isOldStartingFade` corrects hearts that had saved that fade (favorites file version 1 -> 2); a fade the user chose stays.
-The release notes now have 5 of at most 6 lines: exactly room for Moods.
+The release notes now have all 6 lines.
 
 **For tests:** `AppScreensTest` starts every test with its own app and catalog (`freshApp()`). A test with other pictures writes `catalog.json` and calls it again.
 
@@ -67,29 +67,13 @@ The release notes now have 5 of at most 6 lines: exactly room for Moods.
   nothing, and prints the texts packed in its log (lines starting with RAW: base64 of gzipped JSON), which `gh run view --log` can read.
   **Never start that workflow on this branch without an input: it would publish the branch's catalog to everyone.**
 
-**5. Moods** (Calm, Dark, Stormy, Cozy): one "Mood" chip with a small arrow, first in Explore's row, before Favorites. It opens a small menu; the chosen mood replaces the
-label, in amber with an x that clears it. All other chips stay exactly as they are. A mood or a category, never both: choosing one clears the other. Search and color still combine.
-About 200 pictures. **Claude suggests the sorting by looking at the pictures, the user approves it.** Store it in the catalog, not in the app's code.
-
-Suggested way to build it (a plan, nothing of it exists yet):
-1. **Shortlist without looking:** from the 2,623 pictures in `catalog/pool.json`, pick about 400 by `title`, `story`, `tags`, `collections` and `colors`
-   (storm, moonlight, snow, interior, fireside...). Print counts, not lists.
-2. **Look at them cheaply:** museum servers and artifact downloads are blocked in the sandbox, but the run's log can be read. Add a `moods` input to
-   `.github/workflows/catalog.yml`, like `stories`: it downloads the shortlist's `thumb`s, makes numbered contact sheets (Pillow, about 30 small pictures each)
-   and prints them as base64 in the log. The `stories` job shows how, with `RAW` lines. Start it with
-   `gh workflow run catalog.yml --ref update-1.2.0 -f moods=true -f collect=0`. The `build` job must skip it too, or it publishes.
-3. **Sort by eye,** about 50 each. A picture may have two moods; leave out the doubtful ones. Dark is for low light, not for sad or violent scenes.
-4. **The user approves** the sorting before the app part is finished: show it as a private page with the four groups, the pictures loaded from their `thumb` addresses.
-   If that page can't load them, put the small pictures into it.
-5. **Catalog:** a new optional field `moods` (list, left out when empty) in `pool.json`, without moving lines. Keep the choices in a small file such as `catalog/moods.json` (id to moods),
-   so later additions are easy, plus a test: known moods only, known ids only, at least 30 launch pictures each.
-6. **App:** `CatalogItem.moods` with a default, `mood` in `ExploreQuery` and `ExploreFilter.apply` (`data/ExploreFilter.kt`), the chip and menu at the start of the row
-   in `Filters` (`ui/ExploreScreen.kt`; chips come from `ui/Chips.kt`, the menu's look from `MoreMenu` in `ArtworkScreen.kt`). No Mood chip if no picture has one.
-   Tests: `ExploreFilterTest`, and one in `AppScreensTest`.
-7. Release note line, push, test build, phone checklist. Then the end tasks below.
-
-Read for this: the files named in steps 5 and 6, `catalog/build.py`, `.github/workflows/catalog.yml`. Not needed: `collect.py`, `EditorScreen.kt`, everything in `wallpaper/`.
-A script that edits several files should stop everything when one edit fails (`python3 ... && git commit ...`): a half-done edit once got built.
+**5. Moods** (built, waiting for the user's phone test): `catalog/moods.json` (id to moods, the approved choices), `catalog/moods.py` (`apply` writes them into
+`pool.json`, `sheets` prints small pictures in the workflow's log), `moods` in `CatalogItem`, `mood` in `ExploreQuery`, `MoodChip` in `ExploreScreen.kt`, `SmallMenu` in `Chips.kt`.
+- One "Mood" chip, first in Explore's row. The chosen mood takes its place in amber with an x; a tap on it clears. A mood or a category, never both. Search and color still combine.
+- 209 pictures, sorted by eye on 17 Dec 2026: Calm 60, Dark 53, Stormy 48, Cozy 59 (55, 46, 44 and 48 of them in the launch set). The user approved the first 193 and then
+  asked for 10 to 20 more for Cozy. Kept small on purpose: a mood is a shortcut to good pictures, not one more category. Grow it slowly.
+- To look at more: `gh workflow run catalog.yml --ref <branch> -f moods="id id id" -f collect=0`; the `RAW` lines in its log are base64 of a zip of contact sheets.
+- The app takes any mood the catalog names, so a new one needs no app update.
 
 **Suggest a feature** (asked by the user on 17 Dec 2026: in the README, and in the app's info sheet). The user leans to GitHub only: the leanest way, and whoever really wants a feature won't mind an account:
 - One text link "Suggest a feature" in `CreditsSheet.kt`, in the row with What's new and Share the app. It opens a short GitHub form with the app's version filled in

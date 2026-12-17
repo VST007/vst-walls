@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -39,7 +38,6 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
@@ -306,13 +304,7 @@ private fun MoreMenu(hidden: Boolean, onShare: () -> Unit, onInfo: () -> Unit, o
         OutlinedIconButton(onClick = { open = true }, modifier = Modifier.size(48.dp)) {
             Icon(Icons.Filled.MoreVert, contentDescription = "More", tint = Paper)
         }
-        DropdownMenu(
-            expanded = open,
-            onDismissRequest = { open = false },
-            shape = RoundedCornerShape(14.dp),
-            containerColor = SurfaceHigh,
-            border = BorderStroke(1.dp, Line),
-        ) {
+        SmallMenu(open, onDismiss = { open = false }) {
             Entry("Share", rememberVectorPainter(Icons.Outlined.Share), onShare)
             Entry("About this image", rememberVectorPainter(Icons.Outlined.Info), onInfo)
             Entry(if (hidden) "Bring back" else "Not for me", painterResource(R.drawable.ic_hide), onHide)

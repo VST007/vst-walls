@@ -233,6 +233,57 @@ class AppScreensTest {
     }
 
     @Test @Config(qualifiers = "w411dp-h891dp-port")
+    fun `moods`() {
+        val app = RuntimeEnvironment.getApplication()
+        fun item(title: String, more: String) =
+            """{"id":"met-$title","title":"$title","source":"The Met","sourceUrl":"https://example.org","license":"CC0-1.0","credit":"",
+                "image":"file://${app.filesDir}/picture.png","thumb":"file://${app.filesDir}/picture.png","width":2000,"height":3000$more}"""
+        fun open(vararg items: String, test: () -> Unit) {
+            File(app.filesDir, "catalog/catalog.json").writeText(
+                """{"licenses":{"CC0-1.0":{"label":"CC0 1.0","url":"https://example.org"}},"items":[${items.joinToString(",")}]}""",
+            )
+            freshApp()
+            ActivityScenario.launch(MainActivity::class.java).use {
+                waitFor(hasText("Set as wallpaper"))
+                compose.onNodeWithText("Explore").performClick()
+                waitFor(hasText("${items.size} images"))
+                test()
+            }
+        }
+        fun choose(mood: String) {
+            compose.onNodeWithText("Mood").performClick()
+            waitFor(hasText(mood))
+            compose.onNodeWithText(mood).performClick()
+        }
+        try {
+            open(
+                item("Pond", ""","moods":["calm"],"collections":["nature"]"""), item("Ship", ""","moods":["dark","stormy"]"""),
+                item("Tree", ""","collections":["nature"]"""),
+            ) {
+                choose("Calm")
+                waitFor(hasText("1 image"))
+                compose.onNodeWithText("Pond").assertIsDisplayed()
+                compose.onNodeWithText("Mood").assertDoesNotExist()
+                compose.onNodeWithText("Calm").assertIsSelected().performClick() // the x
+                waitFor(hasText("3 images"))
+
+                // A category clears the mood, and the other way round.
+                choose("Stormy")
+                waitFor(hasText("1 image"))
+                compose.onNodeWithText("Nature").performClick()
+                waitFor(hasText("2 images"))
+                compose.onNodeWithText("Nature").assertIsSelected()
+                choose("Dark")
+                waitFor(hasText("1 image"))
+                compose.onNodeWithText("Ship").assertIsDisplayed()
+            }
+            open(item("Pond", ""), item("Tree", "")) { compose.onNodeWithText("Mood").assertDoesNotExist() }
+        } finally {
+            forgetCatalog()
+        }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-port")
     fun `not for me, undo and bring back`() {
         ActivityScenario.launch(MainActivity::class.java).use {
             fun choose(entry: String) {

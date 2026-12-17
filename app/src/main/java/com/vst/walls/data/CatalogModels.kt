@@ -52,6 +52,8 @@ data class CatalogItem(
     val storyLicense: String = "",
     /** The museum's text goes on after the story. */
     val storyShortened: Boolean = false,
+    /** Moods for Explore, chosen by eye; empty for most pictures. See catalog/moods.py. */
+    val moods: List<String> = emptyList(),
 ) {
     val focusX: Float get() = focus.getOrElse(0) { 0.5f }.coerceIn(0f, 1f)
     val focusY: Float get() = focus.getOrElse(1) { 0.5f }.coerceIn(0f, 1f)

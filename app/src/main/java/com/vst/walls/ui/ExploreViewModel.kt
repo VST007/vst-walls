@@ -21,6 +21,7 @@ sealed interface ExploreState {
         val results: List<CatalogItem>,
         val collections: List<String>,
         val colors: List<String>,
+        val moods: List<String>,
         val licenses: Map<String, LicenseInfo>,
     ) : ExploreState
 }
@@ -68,7 +69,7 @@ class ExploreViewModel(app: Application) : AndroidViewModel(app) {
                     refreshFavorites()
                     val query = ExploreQuery()
                     val chips = listOfNotNull(ExploreQuery.FAVORITES, ExploreQuery.NEW.takeIf { f.hasNew }) + f.collections
-                    ExploreState.Ready(query, f.apply(query), chips, f.colors, catalog.licenses)
+                    ExploreState.Ready(query, f.apply(query), chips, f.colors, f.moods, catalog.licenses)
                 }
             }.getOrElse { ExploreState.Empty("Could not load the catalog: ${it.message}") }
         }
