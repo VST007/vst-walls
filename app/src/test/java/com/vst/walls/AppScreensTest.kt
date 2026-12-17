@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import com.vst.walls.data.AppLinks
 import com.vst.walls.data.CatalogRepository
@@ -267,13 +268,21 @@ class AppScreensTest {
     @Test @Config(qualifiers = "w411dp-h891dp-port")
     fun `share a picture`() {
         val app = RuntimeEnvironment.getApplication()
+        // View models and the catalog stay with the first test's app, which can't hand out files any more.
+        ViewModelProvider.AndroidViewModelFactory::class.java.getDeclaredField("_instance").apply { isAccessible = true }.set(null, null)
+        forgetCatalog()
+        CatalogRepository.get(app)
         ActivityScenario.launch(MainActivity::class.java).use {
             fun share(): Intent {
                 compose.onNodeWithContentDescription("More").performClick()
                 waitFor(hasText("Share"))
                 compose.onNodeWithText("Share").performClick()
                 var menu: Intent? = null
-                compose.waitUntil(30_000) { shadowOf(app).nextStartedActivity?.also { menu = it } != null }
+                compose.waitUntil(30_000) {
+                    compose.onAllNodes(hasText("Couldn't share", substring = true)).fetchSemanticsNodes().firstOrNull()
+                        ?.let { throw AssertionError(it.config[SemanticsProperties.Text].joinToString()) }
+                    shadowOf(app).nextStartedActivity?.also { menu = it } != null
+                }
                 assertEquals(Intent.ACTION_CHOOSER, menu!!.action)
                 return menu!!.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)!!
             }
