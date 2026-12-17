@@ -55,7 +55,7 @@ class AppScreensTest {
         val picture = "file://${file.path}"
         val dir = File(RuntimeEnvironment.getApplication().filesDir, "catalog").apply { mkdirs() }
         File(dir, "catalog.json").writeText(
-            """{"licenses":{"CC0-1.0":{"label":"CC0 1.0","url":"https://example.org"}},"items":[{"id":"met-1",
+            """{"licenses":{"CC0-1.0":{"label":"CC0 1.0","url":"https://example.org"}},"items":[{"id": "app-update", "title": "Version 1.1.0 is here", "creator": "Update VST Walls", "year": "", "source": "VST Walls", "sourceUrl": "https://github.com/VST007/vst-walls/releases/download/v1.1.0/vst-walls-1.1.0.apk", "license": "Free update", "credit": "Tap “View on source site” below to download the new version. Open the file to install it. Your favorites stay.", "image": "$picture", "thumb": "$picture", "width": 1080, "height": 1620, "focus": [0.5, 0.5], "fit": "blur", "collections": [], "colors": [], "aspect": 0.667, "tags": ["update"]},{"id":"met-1",
             "title":"Hills","creator":"A. Painter","source":"The Met","sourceUrl":"https://example.org","license":"CC0-1.0",
             "credit":"The Met, CC0","image":"$picture","thumb":"$picture","width":2000,"height":3000,"released":"${LocalDate.now()}"},{"id":"met-2","title":"Old Hills","source":"The Met",
             "sourceUrl":"https://example.org","license":"CC0-1.0","credit":"","image":"$picture","thumb":"$picture","fit":"blur"}]}""",
@@ -200,11 +200,11 @@ class AppScreensTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             waitFor(hasText("Set as wallpaper"))
             compose.onNodeWithText("Explore").performClick()
-            waitFor(hasText("2 images"))
+            waitFor(hasText("3 images"))
             compose.onNodeWithText("New this week").performClick()
             waitFor(hasText("1 image"))
             compose.onNodeWithText("New this week").assertIsSelected().performClick()
-            waitFor(hasText("2 images"))
+            waitFor(hasText("3 images"))
         }
     }
 
@@ -233,6 +233,28 @@ class AppScreensTest {
             compose.onNodeWithText("Start exploring").performScrollTo().performClick()
             waitFor(hasText("Set as wallpaper"))
         }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-port")
+    fun `the card in 1_0_0`() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            waitFor(hasText("Set as wallpaper"))
+            compose.onNodeWithText("Version 1.1.0 is here").assertDoesNotExist() // not in Today
+            compose.onNodeWithText("Explore").performClick()
+            waitFor(hasText("3 images"))
+            compose.onNodeWithText("VST Walls · Free update").assertIsDisplayed()
+            compose.onNodeWithText("Version 1.1.0 is here").performClick()
+            waitFor(hasContentDescription("About this image"))
+            compose.onNodeWithContentDescription("About this image").performClick()
+            waitFor(hasText("View on source site"))
+            compose.onNodeWithText("View on source site").performClick()
+            val opened = org.robolectric.Shadows.shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
+            assertEquals("https://github.com/VST007/vst-walls/releases/download/v1.1.0/vst-walls-1.1.0.apk", opened.dataString)
+        }
+        val days = (0L..400L).map { LocalDate.now().plusDays(it) }
+        val catalog = kotlinx.coroutines.runBlocking { CatalogRepository.get(RuntimeEnvironment.getApplication()).load().catalog }
+        assertTrue(catalog.items.any { it.id == "app-update" })
+        days.forEach { assertEquals("met-1", com.vst.walls.data.DailyPick.today(it, catalog, null)!!.id) }
     }
 
     private fun walkThrough(sideways: Boolean) {
