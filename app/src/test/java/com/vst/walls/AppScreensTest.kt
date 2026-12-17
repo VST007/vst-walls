@@ -85,7 +85,9 @@ class AppScreensTest {
         // There is no local build, so the build log has to say what was on the screen instead.
         val texts = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).fetchSemanticsNodes()
             .map { it.config[SemanticsProperties.Text].joinToString() }
-        throw AssertionError("Waited for ${what.description}, but the screen shows $texts", e)
+        val stacks = Thread.getAllStackTraces().filter { (th, st) -> "Default" in th.name || "main" in th.name.lowercase() || "coil" in st.joinToString() || "SDK" in th.name }
+            .map { (th, st) -> "STACK " + th.name + " " + th.state + " :: " + st.take(14).joinToString(" < ") { it.className.substringAfterLast('.') + "." + it.methodName + ":" + it.lineNumber } }
+        throw AssertionError("Waited for ${what.description}, but the screen shows $texts\n" + stacks.joinToString("\n"), e)
     }
 
     @Test @Config(qualifiers = "w411dp-h891dp-port")
