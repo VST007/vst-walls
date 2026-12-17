@@ -29,6 +29,7 @@ import java.util.Locale
 fun TodayScreen(
     applying: Boolean,
     onEdit: (CatalogItem) -> Unit,
+    onShare: (CatalogItem) -> Unit,
     onHide: (CatalogItem) -> Unit,
     vm: TodayViewModel = viewModel(),
 ) {
@@ -42,6 +43,7 @@ fun TodayScreen(
             eyebrow = "Today · " + s.date.format(DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH)),
             applying = applying,
             onEdit = { onEdit(s.item) },
+            onShare = { onShare(s.item) },
             onHide = { onHide(s.item) },
         )
     }

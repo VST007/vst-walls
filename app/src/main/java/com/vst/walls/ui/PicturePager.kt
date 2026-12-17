@@ -36,6 +36,7 @@ fun PicturePager(
     onEdit: (CatalogItem) -> Unit,
     onBack: () -> Unit,
     onFavorite: (CatalogItem) -> Unit,
+    onShare: (CatalogItem) -> Unit,
     onHide: (CatalogItem) -> Unit,
 ) {
     val context = LocalContext.current
@@ -74,6 +75,7 @@ fun PicturePager(
             favorite = item.id in favorites,
             onFavorite = { onFavorite(item) },
             hidden = item.id in hidden,
+            onShare = { onShare(item) },
             onHide = { onHide(item) },
             onViewing = { viewing = it },
         )

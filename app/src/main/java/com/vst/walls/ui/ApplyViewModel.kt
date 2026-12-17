@@ -1,11 +1,13 @@
 package com.vst.walls.ui
 
 import android.app.Application
+import android.content.Intent
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.vst.walls.data.CatalogItem
 import com.vst.walls.wallpaper.GallerySaver
+import com.vst.walls.wallpaper.PictureSharer
 import com.vst.walls.wallpaper.Target
 import com.vst.walls.wallpaper.WallpaperEditState
 import com.vst.walls.wallpaper.WallpaperSetter
@@ -56,6 +58,17 @@ class ApplyViewModel(app: Application) : AndroidViewModel(app) {
             }
             _applying.value = false
             _message.value = if (result.isSuccess) "Saved to your gallery" else "Couldn't save the picture: ${result.exceptionOrNull()?.message}"
+        }
+    }
+
+    /** Gets the picture ready, then hands it over for Android's share menu. */
+    fun share(item: CatalogItem, onReady: (Intent) -> Unit) {
+        if (_applying.value) return
+        _applying.value = true
+        viewModelScope.launch {
+            val result = runCatching { PictureSharer.prepare(getApplication(), item) }
+            _applying.value = false
+            result.onSuccess(onReady).onFailure { _message.value = "Couldn't share the picture: ${it.message}" }
         }
     }
 

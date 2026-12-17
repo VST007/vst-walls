@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -115,6 +116,7 @@ fun ArtworkScreen(
     eyebrow: String,
     applying: Boolean,
     onEdit: () -> Unit,
+    onShare: () -> Unit,
     onHide: () -> Unit,
     hidden: Boolean = false,
     onBack: (() -> Unit)? = null,
@@ -239,7 +241,7 @@ fun ArtworkScreen(
                             Text("Set as wallpaper", fontWeight = FontWeight.SemiBold)
                         }
                     }
-                    if (!item.isOwnPhoto) MoreMenu(hidden, onInfo = { showInfo = true }, onHide = onHide)
+                    if (!item.isOwnPhoto) MoreMenu(hidden, onShare = onShare, onInfo = { showInfo = true }, onHide = onHide)
                 }
             }
         }
@@ -250,7 +252,7 @@ fun ArtworkScreen(
 
 /** The three dots next to the main button: everything that isn't needed for setting a wallpaper. */
 @Composable
-private fun MoreMenu(hidden: Boolean, onInfo: () -> Unit, onHide: () -> Unit) {
+private fun MoreMenu(hidden: Boolean, onShare: () -> Unit, onInfo: () -> Unit, onHide: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     @Composable
     fun Entry(label: String, icon: Painter, onClick: () -> Unit) = DropdownMenuItem(
@@ -272,6 +274,7 @@ private fun MoreMenu(hidden: Boolean, onInfo: () -> Unit, onHide: () -> Unit) {
             containerColor = SurfaceHigh,
             border = BorderStroke(1.dp, Line),
         ) {
+            Entry("Share", rememberVectorPainter(Icons.Outlined.Share), onShare)
             Entry("About this image", rememberVectorPainter(Icons.Outlined.Info), onInfo)
             Entry(if (hidden) "Bring back" else "Not for me", painterResource(R.drawable.ic_hide), onHide)
         }

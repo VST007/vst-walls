@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The only folder other apps can be given a file from, and only the one file you chose to share. -->
+<paths>
+    <cache-path name="pictures" path="shared/" />
+</paths>

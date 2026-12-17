@@ -1,7 +1,10 @@
 package com.vst.walls
 
+import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.net.Uri
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsDisplayed
@@ -21,6 +24,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.test.core.app.ActivityScenario
+import com.vst.walls.data.AppLinks
 import com.vst.walls.data.CatalogRepository
 import com.vst.walls.data.Credits
 import com.vst.walls.ui.Welcome
@@ -37,6 +41,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
@@ -257,6 +262,39 @@ class AppScreensTest {
             compose.waitUntil(5_000) { compose.onAllNodes(hasText("1 picture")).fetchSemanticsNodes().isEmpty() }
         }
         ActivityScenario.launch(MainActivity::class.java).use { waitFor(hasText("Hills")) }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-port")
+    fun `share a picture`() {
+        val app = RuntimeEnvironment.getApplication()
+        ActivityScenario.launch(MainActivity::class.java).use {
+            fun share(): Intent {
+                compose.onNodeWithContentDescription("More").performClick()
+                waitFor(hasText("Share"))
+                compose.onNodeWithText("Share").performClick()
+                var menu: Intent? = null
+                compose.waitUntil(30_000) { shadowOf(app).nextStartedActivity?.also { menu = it } != null }
+                assertEquals(Intent.ACTION_CHOOSER, menu!!.action)
+                return menu!!.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)!!
+            }
+            // Today
+            waitFor(hasText("Hills"))
+            val sent = share()
+            assertEquals(
+                "Hills\nA. Painter\nThe Met\n\nShared from VST Walls\n${AppLinks.RELEASES}", sent.getStringExtra(Intent.EXTRA_TEXT),
+            )
+            val file = sent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)!!
+            assertEquals("Hills.jpg", file.lastPathSegment!!.substringAfterLast('/'))
+            val picture = app.contentResolver.openInputStream(file).use { BitmapFactory.decodeStream(it)!! }
+            assertEquals("the whole picture", 600 to 900, picture.width to picture.height)
+
+            // Explore, with a picture that has no artist and no year
+            compose.onNodeWithText("Explore").performClick()
+            waitFor(hasText("2 images"))
+            compose.onNodeWithText("Old Hills").performClick()
+            waitFor(hasContentDescription("More"))
+            assertTrue(share().getStringExtra(Intent.EXTRA_TEXT)!!.startsWith("Old Hills\nThe Met\n\n"))
+        }
     }
 
     @Test @Config(qualifiers = "w411dp-h891dp-port")

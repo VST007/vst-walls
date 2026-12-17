@@ -1,5 +1,6 @@
 package com.vst.walls.ui
 
+import android.content.Intent
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -102,6 +103,10 @@ private fun Tabs(
     val hiddenIds = remember(hidden) { hidden.mapTo(HashSet()) { it.id } }
     val scope = rememberCoroutineScope()
     val accessibility = LocalAccessibilityManager.current
+    val context = LocalContext.current
+
+    fun share(item: CatalogItem) =
+        applyVm.share(item) { runCatching { context.startActivity(Intent.createChooser(it, null)) } }
 
     /** "Not for me", with a few seconds to undo it. On a picture that is already hidden: brings it back. */
     fun hideOrBringBack(item: CatalogItem) {
@@ -152,7 +157,6 @@ private fun Tabs(
     val showBar = opened == null && editing == null
 
     // After an update: what it brought. Then, once for each newer version: that it's there.
-    val context = LocalContext.current
     val versions = remember { WhatsNew(context) }
     val news = remember { if (versions.seen < BuildConfig.VERSION_CODE) versions.highlights() else emptyList() }
     var showNews by rememberSaveable { mutableStateOf(news.isNotEmpty()) }
@@ -220,10 +224,11 @@ private fun Tabs(
                         onEdit = { editing = it },
                         onBack = close,
                         onFavorite = favoritesVm::toggle,
+                        onShare = ::share,
                         onHide = ::hideOrBringBack,
                     )
                 }
-                tab == Tab.TODAY -> TodayScreen(applying, onEdit = { editing = it }, onHide = ::hideOrBringBack)
+                tab == Tab.TODAY -> TodayScreen(applying, onEdit = { editing = it }, onShare = ::share, onHide = ::hideOrBringBack)
                 else -> {
                     BackHandler { tab = Tab.TODAY }
                     ExploreScreen(
