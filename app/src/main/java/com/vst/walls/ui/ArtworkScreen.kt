@@ -73,13 +73,20 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -112,6 +119,7 @@ import kotlin.math.roundToInt
  * @param onBack shows a back button instead of the app name, and lets a tap open the picture alone.
  * @param onViewing called when the picture is shown alone (true) and when its card is back (false).
  * @param hidden the picture is already marked "Not for me"; the menu then offers to bring it back.
+ * @param storyLicense the license of the museum's text, see [CatalogItem.story]. Today shows the story only in the About sheet.
  * @param onPair opens the matching pair. Null when the picture has none; Today never shows it.
  * @param onFavorite shows a heart next to the back button. Today has none: its layout stays as it is.
  */
@@ -124,6 +132,7 @@ fun ArtworkScreen(
     onEdit: () -> Unit,
     onShare: () -> Unit,
     onHide: () -> Unit,
+    storyLicense: LicenseInfo? = null,
     hidden: Boolean = false,
     onBack: (() -> Unit)? = null,
     favorite: Boolean = false,
@@ -236,6 +245,15 @@ fun ArtworkScreen(
                         maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
                 }
+                // A phone turned sideways has no room for it; the About sheet still has the whole story.
+                if (onBack != null && item.story.isNotEmpty() && LocalConfiguration.current.screenHeightDp >= 480) Text(
+                    item.story, color = Paper, fontSize = 14.sp, lineHeight = 20.sp,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClickLabel = "Read the story", role = Role.Button) { showInfo = true }
+                        .padding(vertical = 4.dp),
+                )
                 if (onPair != null) Column {
                     HorizontalDivider(color = Line, thickness = 1.dp)
                     Row(
@@ -267,7 +285,7 @@ fun ArtworkScreen(
             }
         }
 
-        if (showInfo) InfoSheet(item, license, onDismiss = { showInfo = false })
+        if (showInfo) InfoSheet(item, license, storyLicense, onDismiss = { showInfo = false })
     }
 }
 
@@ -376,7 +394,7 @@ private fun byline(item: CatalogItem): String {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun InfoSheet(item: CatalogItem, license: LicenseInfo?, onDismiss: () -> Unit) {
+private fun InfoSheet(item: CatalogItem, license: LicenseInfo?, storyLicense: LicenseInfo?, onDismiss: () -> Unit) {
     val uri = LocalUriHandler.current
     val clipboard = LocalClipboardManager.current
     var copied by remember { mutableStateOf(false) }
@@ -393,6 +411,25 @@ private fun InfoSheet(item: CatalogItem, license: LicenseInfo?, onDismiss: () ->
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(item.title, color = Paper, fontSize = 22.sp, fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold)
                 if (item.creator.isNotBlank()) Text(item.creator, color = Muted, fontSize = 14.sp)
+            }
+            if (item.story.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(item.story, color = Paper, fontSize = 16.sp, lineHeight = 24.sp)
+                Text(
+                    buildAnnotatedString {
+                        append("Source: ${item.source}")
+                        if (item.storyShortened) append(", shortened")
+                        // Chicago's texts ask for their license to be named and linked; the others are free without any condition.
+                        if (storyLicense?.creditRequired == true) {
+                            append(" \u00b7 ")
+                            withLink(
+                                LinkAnnotation.Clickable(
+                                    "license", TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline)),
+                                ) { runCatching { uri.openUri(storyLicense.url) } },
+                            ) { append(storyLicense.label) }
+                        }
+                    },
+                    color = Muted, fontSize = 12.sp, lineHeight = 18.sp,
+                )
             }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 InfoRow("Source", item.source)

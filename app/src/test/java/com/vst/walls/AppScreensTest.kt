@@ -29,6 +29,7 @@ import androidx.test.core.app.ActivityScenario
 import com.vst.walls.data.AppLinks
 import com.vst.walls.data.CatalogRepository
 import com.vst.walls.data.Credits
+import com.vst.walls.data.FavoritesStore
 import com.vst.walls.ui.Welcome
 import com.vst.walls.update.AppRelease
 import com.vst.walls.update.UpdateState
@@ -48,6 +49,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.time.LocalDate
+import kotlinx.coroutines.runBlocking
 
 /** Walks through the whole app on a simulated phone, a phone turned sideways and a tablet. */
 @RunWith(RobolectricTestRunner::class)
@@ -347,6 +349,57 @@ class AppScreensTest {
                 compose.onNodeWithText("Swap").assertDoesNotExist()
             }
         } finally {
+            forgetCatalog()
+        }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-port")
+    fun `story behind a picture`() {
+        val app = RuntimeEnvironment.getApplication()
+        fun item(title: String, more: String = "") =
+            """{"id":"aic-$title","title":"$title","source":"Art Institute of Chicago","sourceUrl":"https://example.org","license":"CC0-1.0",
+                "credit":"","image":"file://${app.filesDir}/picture.png","thumb":"file://${app.filesDir}/picture.png","width":2000,"height":3000$more}"""
+        val story = "The painter walked here every morning. He never sold this one."
+        fun catalog(vararg items: String) {
+            File(app.filesDir, "catalog/catalog.json").writeText(
+                """{"licenses":{"CC0-1.0":{"label":"CC0 1.0","url":"https://example.org"},
+                    "CC-BY-4.0":{"label":"CC BY 4.0","url":"https://example.org/by","credit_required":true}},"items":[${items.joinToString(",")}]}""",
+            )
+            freshApp()
+        }
+        fun openFromExplore(title: String) {
+            compose.onNodeWithText("Explore").performClick()
+            waitFor(hasText("2 images"))
+            compose.onNodeWithText(title).performClick()
+            waitFor(hasContentDescription("Back"))
+        }
+        try {
+            // A favorite that was saved before its picture had a story.
+            catalog(item("Walk"), item("Plain"))
+            ActivityScenario.launch(MainActivity::class.java).use {
+                waitFor(hasText("Set as wallpaper"))
+                openFromExplore("Walk")
+                compose.onNodeWithContentDescription("Add to favorites").performClick()
+                waitFor(hasContentDescription("Remove from favorites"))
+            }
+            catalog(item("Walk", ""","story":"$story","storyLicense":"CC-BY-4.0","storyShortened":true"""), item("Plain"))
+            ActivityScenario.launch(MainActivity::class.java).use {
+                waitFor(hasText("Set as wallpaper"))
+                compose.onNodeWithText(story).assertDoesNotExist() // never on Today's card
+                openFromExplore("Plain")
+                compose.onNodeWithText(story).assertDoesNotExist()
+                compose.onNodeWithContentDescription("Back").performClick()
+                waitFor(hasText("2 images"))
+                compose.onNodeWithText("Favorites").performClick()
+                waitFor(hasText("1 image"))
+                compose.onNodeWithText("Walk").performClick()
+                waitFor(hasText(story))
+                compose.onNodeWithText(story).assertIsDisplayed().performClick()
+                waitFor(hasText("Source: Art Institute of Chicago, shortened \u00b7 CC BY 4.0"))
+                waitFor(hasText("Credit line"))
+            }
+        } finally {
+            runBlocking { FavoritesStore.get(app).remove("aic-Walk") } // the store stays in memory between tests
             forgetCatalog()
         }
     }

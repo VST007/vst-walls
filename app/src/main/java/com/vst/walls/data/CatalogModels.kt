@@ -46,6 +46,12 @@ data class CatalogItem(
     val tags: List<String> = emptyList(),
     /** The date a weekly picture came out, "2027-01-04"; empty for the launch set. */
     val released: String = "",
+    /** A few whole sentences from the museum's own text, never rewritten; empty for most pictures. See catalog/stories.py. */
+    val story: String = "",
+    /** The license of the story, which can differ from the picture's. */
+    val storyLicense: String = "",
+    /** The museum's text goes on after the story. */
+    val storyShortened: Boolean = false,
 ) {
     val focusX: Float get() = focus.getOrElse(0) { 0.5f }.coerceIn(0f, 1f)
     val focusY: Float get() = focus.getOrElse(1) { 0.5f }.coerceIn(0f, 1f)

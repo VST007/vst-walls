@@ -12,6 +12,17 @@ The app shows each image's source, license and credit line.
 | Rijksmuseum, Amsterdam | Public domain or CC0 1.0 | `edm:rights` is exactly one Public Domain Mark or CC0 link | https://www.rijksmuseum.nl/en/data/policy |
 | NASA | Public domain (US government work) | NASA has no license field, so the credit must name NASA and nobody else: no other agency, university, company or outside photographer. Not from JPL | https://www.nasa.gov/nasa-brand-center/images-and-media/ |
 
+## Stories
+
+The story behind a picture is the first few sentences of the museum's own text. The app names the museum under it and says when the text was shortened.
+
+| Source | License of the text | Terms |
+| --- | --- | --- |
+| Art Institute of Chicago (`description`) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | https://api.artic.edu/docs/ |
+| Cleveland Museum of Art | CC0 1.0 | https://www.clevelandart.org/open-access |
+| Rijksmuseum, Amsterdam | CC0 1.0 | https://www.rijksmuseum.nl/en/data/policy |
+| NASA | Public domain (US government work), with the same credit check as the picture | https://www.nasa.gov/nasa-brand-center/images-and-media/ |
+
 No museum or NASA logo is used in the app, and nothing here suggests that any of these
 institutions endorses the app.
 

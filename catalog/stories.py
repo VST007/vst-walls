@@ -99,6 +99,86 @@ def ask_all(ids: list[str]) -> dict[str, str]:
         return {k: v for part in pool.map(one, SOURCES) for k, v in part.items()}
 
 
+# --------------------------------------------------------------------------- choosing the sentences
+
+ENOUGH = 3        # sentences
+GOOD = 420        # characters; a third sentence must fit in this
+MOST = 560        # and the first two in this
+LEAST = 90
+
+LICENSE = {"aic": "CC-BY-4.0", "cma": "CC0-1.0", "rijks": "CC0-1.0", "nasa": "PD-NASA"}
+
+ABBREVIATIONS = re.compile(
+    r"(?:\b(?:[A-Z]|Mr|Mrs|Ms|Dr|St|Ste|Sts|Jr|Sr|Mt|Ft|No|Nos|vs|ca?|cat|fig|figs|fl|b|d|r|p|pp|vol|ed|etc|approx|Prof|Rev|Gen|Col|Capt|Lt|Gov"
+    r"|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec|inv|\w+sz|i\.e|e\.g|a\.m|p\.m|U\.S|U\.K|D\.C|B\.C|A\.D)|\s[a-z])\.$")
+# The text is about where the work hangs, another picture, or how to use the site: no use on a phone, so the story ends before it.
+LEAVE_OUT = re.compile(
+    r"on view|on display|next to it|in this (gallery|room|case)|nearby|displayed here|hang(s|ing) (here|next)|to the (left|right) of this (painting|work)"
+    r"|\bbequest|\bon loan\b|^purchased (in|with)|^(gift|donat\w+) |credits?:|\bphoto by|courtesy of|image use policy|https?:|www\.|to read more|for more (info|about)|read more|click|download|follow us|like us|find us"
+    r"|\bCMA \d{4}\.|above image|folder lists|time-lapse|\bmovie|\bis expected to|\bwill (sweep|be visible|pass)|image above|below image|image below|animation|this video|\(?see (fig|also|image)|panels? ?#|\bcat\. no|art institute\u2019s collection",
+    re.I)
+NASA_LABEL = re.compile(r"^(?:\(?[\w-]*\d{4,}[\w-]*\)?\s*)?(?:\([^)]{6,60}\)\s*)?(?:-{1,3}|\u2013|\u2014)\s*(?=[A-Z])"
+                        r"|^caption:\s*|^\([^)]{6,}\)\s+(?=[A-Z])|^(?:nasa |image )+(?:released|acquired|taken|captured):?\s+[A-Z][a-z]+ \d{1,2}, \d{4}\s+(?=[A-Z])", re.I)
+# "Roelant Saverij (1578 - 1639). Elijah fed by the ravens, 1634." A caption in front of the text, not a sentence.
+CAPTION = re.compile(r"(\d{4}\)?|centur(y|ies)\)?|[cC]\. ?\d{3,4}.*|\d{4} ?[-\u2013] ?\d{2,4}\)?)\.$")
+VERB = re.compile(r"\b(is|are|was|were|has|have|had|be|been|can|could|\w{3,}(ed|es)|shows?|made|became|began|stands?|took|went|came|wrote|saw|built|lies|sits|seems?)\b")
+
+
+def plain(text: str) -> str:
+    """Without HTML. Nothing else about the words changes."""
+    text = re.sub(r"</?(p|br|div|li|h\d)\b[^>]*>|[\r\n]+", " ", text, flags=re.I)
+    text = html.unescape(html.unescape(re.sub(r"<[^>]+>", "", text)))
+    text = re.sub(r"\s+", " ", text.replace("\u200b", "").replace("\u00ad", "")).strip()
+    return re.sub(r" ([.,;:])(?= |$)", r"\1", text)
+
+
+def sentences(text: str) -> list[str]:
+    out, start = [], 0
+    for m in re.finditer(r"[.!?]+[\"\u201d\u2019')\]]*\s+(?=[\"\u201c\u2018'(\[]?[A-Z0-9\u00c0-\u00de])", text):
+        piece = text[start:m.end()].strip()
+        if ABBREVIATIONS.search(piece) or piece.count("(") > piece.count(")"):
+            continue
+        out.append(piece)
+        start = m.end()
+    return out + ([text[start:].strip()] if text[start:].strip() else [])
+
+
+def story(text: str, source: str) -> tuple[str, bool] | None:
+    """The first 2 or 3 sentences and whether the text goes on after them. None when there are no 2 good ones."""
+    text = plain(text)
+    if source == "nasa":
+        text = NASA_LABEL.sub("", text)
+    all_of_it = sentences(text)
+    captions = [i for i, s in enumerate(all_of_it[:3]) if len(s) < 130 and CAPTION.search(s) and not VERB.search(s)]
+    if captions:
+        all_of_it = all_of_it[captions[-1] + 1:]
+    kept: list[str] = []
+    for s in all_of_it[:ENOUGH]:
+        if LEAVE_OUT.search(s) or not re.search(r"[.!?][\"\u201d\u2019')\]]*$", s):
+            break
+        if s in kept:  # some NASA captions say everything twice
+            break
+        if len(" ".join([*kept, s])) > (MOST if len(kept) < 2 else GOOD):
+            break
+        kept.append(s)
+    found = " ".join(kept)
+    return (found, len(kept) < len(all_of_it)) if len(kept) >= 2 and len(found) >= LEAST else None
+
+
+def fill(items: list[dict], raw: dict[str, str]) -> int:
+    """Adds the stories. A picture that already has one keeps it, so a story never changes by itself."""
+    added = 0
+    for e in items:
+        source = e["id"].split("-", 1)[0]
+        found = None if e.get("story") or e["id"] not in raw else story(raw[e["id"]], source)
+        if found:
+            e["story"], e["storyLicense"] = found[0], LICENSE[source]
+            if found[1]:
+                e["storyShortened"] = True
+            added += 1
+    return added
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--raw", type=Path, required=True)
@@ -112,6 +192,11 @@ def main(argv: list[str] | None = None) -> int:
         args.raw.write_text(json.dumps(raw, ensure_ascii=False, indent=0), encoding="utf-8")
     raw = json.loads(args.raw.read_text(encoding="utf-8"))
     print("texts:", dict(Counter(k.split("-")[0] for k in raw)))
+    added = fill(pool.items, raw)
+    write_pool(args.pool, pool)
+    for part, items in (("launch", pool.items[:pool.launch]), ("reserve", pool.items[pool.launch:])):
+        print(f"{part}: {dict(Counter(e['source'] for e in items if e.get('story')))} of {len(items)}")
+    print(f"{added} stories added")
     if args.print_raw:
         packed = base64.b64encode(gzip.compress(json.dumps(raw, ensure_ascii=False).encode(), 9)).decode()
         for i in range(0, len(packed), 4000):

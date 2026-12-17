@@ -40,6 +40,7 @@ fun TodayScreen(
         is TodayState.Ready -> ArtworkScreen(
             item = s.item,
             license = s.license,
+            storyLicense = s.storyLicense,
             eyebrow = "Today · " + s.date.format(DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH)),
             applying = applying,
             onEdit = { onEdit(s.item) },

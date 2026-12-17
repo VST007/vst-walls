@@ -69,6 +69,7 @@ fun PicturePager(
         ArtworkScreen(
             item = item,
             license = open.licenses[item.license],
+            storyLicense = open.licenses[item.storyLicense],
             eyebrow = item.collections.firstOrNull()?.let(::collectionLabel).orEmpty(),
             applying = applying,
             onEdit = {

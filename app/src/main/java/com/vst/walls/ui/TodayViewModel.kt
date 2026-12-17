@@ -20,6 +20,7 @@ sealed interface TodayState {
         val date: LocalDate,
         val item: CatalogItem,
         val license: LicenseInfo?,
+        val storyLicense: LicenseInfo? = null,
     ) : TodayState
 }
 
@@ -49,7 +50,7 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
             val today = LocalDate.now()
             val item = DailyPick.today(today, data.catalog, data.daily, hidden.load().mapTo(HashSet()) { it.id })
             when {
-                item != null -> TodayState.Ready(today, item, data.catalog.licenses[item.license])
+                item != null -> TodayState.Ready(today, item, data.catalog.licenses[item.license], data.catalog.licenses[item.storyLicense])
                 data.catalog.items.isEmpty() ->
                     TodayState.Empty("The catalog is empty. Build the app with the GitHub Actions workflow so it can bundle one.")
                 else -> TodayState.Empty("No pictures left for today. Bring some back with the clock icon in Explore.")

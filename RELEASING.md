@@ -57,6 +57,9 @@ The reserve holds a year of weekly pictures. The nightly job shows a warning whe
 3. Put the `pool.json` from that run's artifact in `catalog/` with a pull request. New pictures only go to the end:
    never reorder or remove lines, use `catalog/blocklist.txt` instead.
 
+New pictures get their story in the same run. To look again for stories behind pictures that have none, run the same workflow with
+**stories** ticked: it publishes nothing and gives back a `pool.json`. Which museums' texts are allowed, and why: top of `catalog/stories.py`.
+
 ## Every release
 
 1. Raise `versionCode` and `versionName` in `app/build.gradle.kts`, add `release-notes/<version>.md`, and merge to `main`.

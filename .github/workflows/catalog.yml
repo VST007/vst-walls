@@ -40,6 +40,7 @@ jobs:
         run: |
           pip install pillow
           python catalog/collect.py --total "$TOTAL"
+          python catalog/stories.py --raw raw.json
       - uses: actions/upload-artifact@v4
         with:
           name: pool
