@@ -81,7 +81,7 @@ fun PairSheet(
 ) {
     val context = LocalContext.current
     val (screenW, screenH) = remember { ScreenSize.get(context) }
-    val halves = remember(opened, partner) { listOf(opened, partner).map { Half(it, startingLook(it, screenW, screenH)) } }
+    val halves = remember(opened, partner) { listOf(opened, partner).map { Half(it, startingLook()) } }
     var swapped by remember { mutableStateOf(false) }
     val (lock, home) = if (swapped) halves.reversed() else halves
 

@@ -46,6 +46,10 @@ the `FileProvider` in the manifest (`res/xml/shared_files.xml`).
 - Almost the same title = another print of the same work, so never a pair. Also skips a few real pairs (Waterloo Bridge at dusk / at sunset); that is on purpose.
 - Both wallpapers are drawn before the first is set. If the home screen fails after the lock screen worked, the message says so.
 
+**Bug fix, asked by the user on 17 Dec 2026** (done, waits for the phone test): every picture starts in Crop, also in auto-rotation and pairs. Before, small ones started
+in Gradient fade. `isOldStartingFade` corrects hearts that had saved that fade (favorites file version 1 -> 2); a fade the user chose stays.
+The release notes now have 4 of at most 6 lines: exactly room for Story and Moods.
+
 **For tests:** `AppScreensTest` starts every test with its own app and catalog (`freshApp()`). A test with other pictures writes `catalog.json` and calls it again.
 
 **4. Story:** 2 or 3 whole sentences of the museum's own text, never rewritten. A tap on the two lines opens the existing About sheet, with the full story on top and

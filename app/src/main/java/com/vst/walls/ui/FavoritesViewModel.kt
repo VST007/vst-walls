@@ -9,7 +9,6 @@ import com.vst.walls.data.Favorite
 import com.vst.walls.data.FavoritesStore
 import com.vst.walls.data.OwnPhotos
 import com.vst.walls.data.isOwnPhoto
-import com.vst.walls.wallpaper.ScreenSize
 import com.vst.walls.wallpaper.WallpaperEditState
 import com.vst.walls.wallpaper.startingLook
 import kotlinx.coroutines.CancellationException
@@ -52,8 +51,7 @@ class FavoritesViewModel(private val app: Application) : AndroidViewModel(app) {
             if (removed?.item?.id == item.id) {
                 store.restore(removed)
             } else {
-                val (screenW, screenH) = ScreenSize.get(app)
-                add(item, startingLook(item, screenW, screenH))
+                add(item, startingLook())
             }
         }
     }

@@ -7,7 +7,6 @@ import com.vst.walls.data.CatalogRepository
 import com.vst.walls.data.DailyPick
 import com.vst.walls.data.FavoritesStore
 import com.vst.walls.data.HiddenStore
-import com.vst.walls.wallpaper.ScreenSize
 import com.vst.walls.wallpaper.WallpaperSetter
 import com.vst.walls.wallpaper.startingLook
 import kotlinx.coroutines.CancellationException
@@ -38,8 +37,7 @@ class RotationWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val data = CatalogRepository.get(applicationContext).load()
         val pick = DailyPick.today(LocalDate.now(), data.catalog, data.daily, hiddenIds()) ?: return false
         if (pick.id == scheduler.lastDailyPick) return true
-        val (screenW, screenH) = ScreenSize.get(applicationContext)
-        setter.apply(pick, settings.target, startingLook(pick, screenW, screenH))
+        setter.apply(pick, settings.target, startingLook())
         scheduler.lastDailyPick = pick.id
         return true
     }

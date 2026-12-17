@@ -35,7 +35,7 @@ data class CatalogItem(
     val width: Int = 0,
     val height: Int = 0,
     val focus: List<Float> = listOf(0.5f, 0.5f),
-    /** "crop", or "blur" = too small to fill a screen, so it starts whole (see startingLook). The user can switch. */
+    /** "crop", or "blur" = too small to fill a screen sharply. Only used to leave it out of matching pairs. */
     val fit: String = "crop",
     val collections: List<String> = emptyList(),
     /** Color buckets for Explore, strongest first. See catalog/colors.py. */

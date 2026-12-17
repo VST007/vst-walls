@@ -1,7 +1,10 @@
 package com.vst.walls.data
 
 import android.content.Context
+import com.vst.walls.wallpaper.ScreenSize
 import com.vst.walls.wallpaper.WallpaperEditState
+import com.vst.walls.wallpaper.isOldStartingFade
+import com.vst.walls.wallpaper.startingLook
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,11 +25,18 @@ data class Favorite(
     val addedAt: Long,
 )
 
+/** Version 1 (up to 1.1.0) can hold looks that the app chose by itself, see isOldStartingFade. */
 @Serializable
-private data class FavoritesFile(val version: Int = 1, val favorites: List<Favorite> = emptyList())
+private data class FavoritesFile(val version: Int = 2, val favorites: List<Favorite> = emptyList())
 
-/** The user's favorites, newest first, in one JSON file. */
-class FavoritesStore(private val file: File) {
+/**
+ * The user's favorites, newest first, in one JSON file.
+ * @param isOldDefault true for a look in an old file that nobody chose; it becomes today's starting look.
+ */
+class FavoritesStore(
+    private val file: File,
+    private val isOldDefault: (Favorite) -> Boolean = { false },
+) {
     private val lock = Mutex()
     private val damaged = File(file.path + ".damaged")
 
@@ -66,7 +76,10 @@ class FavoritesStore(private val file: File) {
     private fun read(): List<Favorite> {
         if (!file.exists()) return emptyList()
         val saved = try {
-            json.decodeFromString(FavoritesFile.serializer(), file.readText()).favorites
+            json.decodeFromString(FavoritesFile.serializer(), file.readText()).let { old ->
+                if (old.version > 1) old.favorites
+                else old.favorites.map { if (isOldDefault(it)) it.copy(edit = startingLook()) else it }
+            }
         } catch (e: IllegalArgumentException) { // also covers SerializationException
             // Keep the unreadable file: the next save would otherwise overwrite it.
             file.renameTo(damaged)
@@ -98,7 +111,10 @@ class FavoritesStore(private val file: File) {
 
         /** One store for the screens and the background worker. */
         fun get(context: Context): FavoritesStore = instance ?: synchronized(this) {
-            instance ?: FavoritesStore(File(context.applicationContext.filesDir, "favorites.json")).also { instance = it }
+            instance ?: FavoritesStore(File(context.applicationContext.filesDir, "favorites.json")) {
+                val (screenW, screenH) = ScreenSize.get(context.applicationContext)
+                isOldStartingFade(it.item, it.edit, screenW, screenH)
+            }.also { instance = it }
         }
     }
 }
