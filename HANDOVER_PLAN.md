@@ -17,7 +17,7 @@ If feature 4 or 5 gets stuck, tell the user: the release goes out without it.
 | 3 | Matching pair | [x] built, phone-tested by the user on 17 Dec 2026 |
 | 4 | Story behind each picture | [x] built, phone-tested by the user on 17 Dec 2026 |
 | 5 | Moods | [ ] **next: start here** |
-| - | Suggest a feature (link in the app and README), see below | [ ] after Moods, ask the user first |
+| - | Suggest a feature (link in the app and README), see below | [ ] after Moods |
 | - | What's new, README, `PRIVACY.md`, credits, this file | [ ] at the end |
 
 The version is already 1.2.0 (10200). Add one `- **Title:** text` line to `release-notes/1.2.0.md` with each feature (6 at most; it is the app's What's new).
@@ -90,13 +90,13 @@ Suggested way to build it (a plan, nothing of it exists yet):
 Read for this: the files named in steps 5 and 6, `catalog/build.py`, `.github/workflows/catalog.yml`. Not needed: `collect.py`, `EditorScreen.kt`, everything in `wallpaper/`.
 A script that edits several files should stop everything when one edit fails (`python3 ... && git commit ...`): a half-done edit once got built.
 
-**Suggest a feature** (asked by the user on 17 Dec 2026: in the README, and maybe in the app's info sheet next to What's new and Share the app). Proposal, the user decides:
+**Suggest a feature** (asked by the user on 17 Dec 2026: in the README, and in the app's info sheet). The user leans to GitHub only: the leanest way, and whoever really wants a feature won't mind an account:
 - One text link "Suggest a feature" in `CreditsSheet.kt`, in the row with What's new and Share the app. It opens a short GitHub form with the app's version filled in
   (new `.github/ISSUE_TEMPLATE/feature-idea.yml` and `AppLinks.suggestFeature()`, like `reportImage`). No new icon, no server, no data collected by the app.
 - The form: "What would you like?" (required) and "Why would it help?" (optional). People can vote with a thumbs-up on ideas that are already there.
-- Weak spot: GitHub needs an account, and many viewers have none. So the README, and the form's text, also name the comments on the user's YouTube channel.
+- Nothing else: no Google Form, no pop-up, no reminder, no extra text about YouTube comments (the sheet already has a YouTube link).
 - The form works only once it is on `main`, so before the merge it can't be tried from a test build.
-- README: a short "Ideas" section with the same two ways.
+- README: a short "Ideas" section with the link to the form.
 
 **The user's idea behind it (17 Dec 2026):** the cultural side matters: people learn about real art by real people. Keep that calm: no quizzes, lessons or "learn" tab.
 AI helped write the code; it never makes the art or the stories.
