@@ -19,6 +19,7 @@ If feature 4 or 5 gets stuck, tell the user: the release goes out without it.
 | 5 | Moods | [ ] **next: start here** |
 | - | Suggest a feature (link in the app and README), see below | [ ] after Moods |
 | - | What's new, README, `PRIVACY.md`, credits, this file | [ ] at the end |
+| - | Shorten this file: move the history to `HANDOVER_HISTORY.md`, keep only what new work needs (asked by the user on 17 Dec 2026) | [ ] only after 1.2.0 is released; remind the user then |
 
 The version is already 1.2.0 (10200). Add one `- **Title:** text` line to `release-notes/1.2.0.md` with each feature (6 at most; it is the app's What's new).
 WordPress photos are dropped. New picture sources are researched separately.
