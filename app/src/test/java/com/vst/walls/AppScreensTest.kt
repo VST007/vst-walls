@@ -74,6 +74,7 @@ class AppScreensTest {
             "credit":"The Met, CC0","image":"$picture","thumb":"$picture","width":2000,"height":3000,"released":"${LocalDate.now()}"},{"id":"met-2","title":"Old Hills","source":"The Met",
             "sourceUrl":"https://example.org","license":"CC0-1.0","credit":"","image":"$picture","thumb":"$picture","fit":"blur"}]}""",
         )
+        freshApp()
     }
 
     private fun waitFor(what: SemanticsMatcher) = try {
@@ -148,7 +149,7 @@ class AppScreensTest {
     private fun forgetCatalog() =
         CatalogRepository::class.java.getDeclaredField("instance").apply { isAccessible = true }.set(null, null)
 
-    /** View models and the catalog stay with the first test's app, which can't hand out files any more. */
+    /** View models and the catalog would stay with the first test's app and its pictures. */
     private fun freshApp() {
         ViewModelProvider.AndroidViewModelFactory::class.java.getDeclaredField("_instance").apply { isAccessible = true }.set(null, null)
         forgetCatalog()
@@ -276,7 +277,6 @@ class AppScreensTest {
     @Test @Config(qualifiers = "w411dp-h891dp-port")
     fun `share a picture`() {
         val app = RuntimeEnvironment.getApplication()
-        freshApp()
         ActivityScenario.launch(MainActivity::class.java).use {
             fun share(): Intent {
                 compose.onNodeWithContentDescription("More").performClick()
