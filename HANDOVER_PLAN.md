@@ -1,4 +1,73 @@
-# VST Walls: plan (5 chats)
+# VST Walls: plan
+
+**Working on 1.2.0? Read only these sections and skip the rest, to save tokens:** "1.2.0 (in progress)" just below, "The concept",
+"Working rules" and "Do not break". The rest is history; search it when you need it. Then read only the code files your feature names.
+
+## 1.2.0 (in progress)
+
+One release, five features, built one at a time on branch `update-1.2.0` (draft PR #5). The user approved working in this public repo.
+After each feature: push, wait for GitHub, give the user a direct link to the `vst-walls-debug-apk` artifact and a short phone checklist, and
+**go on only when the user says it's good**. Plain words, short answers. Ask before merging, publishing, tagging or releasing.
+If feature 4 or 5 gets stuck, tell the user: the release goes out without it.
+
+| # | Feature | Status |
+| --- | --- | --- |
+| 1 | Not for me | [x] built, phone-tested by the user on 17 Dec 2026 |
+| 2 | Share a picture | [ ] next |
+| 3 | Matching pair | [ ] then update this file and tell the user if a fresh chat saves tokens |
+| 4 | Story behind each picture | [ ] |
+| 5 | Moods | [ ] |
+| - | What's new, README, `PRIVACY.md`, credits, this file | [ ] at the end |
+
+The version is already 1.2.0 (10200). Add one `- **Title:** text` line to `release-notes/1.2.0.md` with each feature (6 at most; it is the app's What's new).
+WordPress photos are dropped. New picture sources are researched separately.
+
+**Approved mockup** (Design artifact "VST Walls 1.2.0 mockup", slug `6e24d428-d617-4539-b246-835dc0f86594`; everything you need from it is written here).
+Lean and minimal is the user's first wish: no new tabs, no new buttons on the card, no new icons in Explore's header.
+
+Card on a picture, from top to bottom: category and license, title, byline (names the museum), **two lines of story**, a thin `Line` divider,
+the row **Matching pair  >**, then Set as wallpaper and the three dots. A picture without a story or a pair keeps the card exactly as in 1.1.0.
+Today gets only the three dots, never the story lines or the pair row.
+
+**1. Not for me** (done): `data/HiddenStore.kt` (`filesDir/hidden.json`), `ui/HiddenViewModel.kt`, `ui/HiddenSheet.kt`, `MoreMenu` in `ArtworkScreen.kt`,
+`hideOrBringBack` and the Undo message in `AppRoot.kt`.
+- A hidden picture never comes up in Today or auto-rotation, also when it is a favorite, but stays in Explore, where its menu says "Bring back".
+- `DailyPick.today(..., hidden)` gives Today and the rotation the same replacement.
+- The list opens from the clock icon's sheet; its line shows only when something is hidden.
+- The messages at the bottom use the theme's `inverse*` colors and cover exactly the card's row of buttons.
+
+**2. Share a picture:** first entry in `MoreMenu`, above "About this image", in Explore and Today. Android's normal share menu. Sends the picture file (through a
+`FileProvider`, from the cache, the whole picture without edits) with a text: title, artist, year, museum, and "Shared from VST Walls" with `AppLinks.RELEASES`.
+Leave out blank fields (150 pictures have no artist). Own photos have no menu, so nothing to share. Share the app already exists in `ui/CreditsSheet.kt` (`share`).
+Needs: `ui/ArtworkScreen.kt`, `ui/CreditsSheet.kt`, `data/AppLinks.kt`, `data/CatalogModels.kt`, `wallpaper/WallpaperSetter.kt`, `ui/AppRoot.kt`, the manifest, `AppScreensTest.kt`.
+
+**3. Matching pair:** the row opens a bottom sheet: "Two works by <artist>", two phone-shaped previews side by side with "Lock" and "Home" under them,
+the grey line "Drag a picture to move it", then Swap (outlined) and Set both (amber).
+- The opened picture is always one of the two; the second is chosen by a fixed rule, best one first (same collections and colors), never a hidden one or another print of the same work.
+- Suitable = `fit` is `crop`. That leaves out all Art Institute of Chicago pictures, which are too small to fill a screen.
+- Same artist: compare `creator` without brackets, without Japanese letters, lower case: "Utagawa Hiroshige (Japanese, 1797–1858)", "Utagawa Hiroshige (I)" and
+  "Utagawa Hiroshige 歌川 広重" are one person, "Utagawa Hiroshige II" is another. Not artists: blank, anonymous, unidentified, unknown, "American 19th Century" and the
+  like, and everything from NASA. A rough count gives about 200 artists with about 900 pictures.
+- Dragging changes `offsetX` / `offsetY` of each picture's `WallpaperEditState`; start from `startingLook`. Draw and set through `Renderer` / `WallpaperSetter` like everything else.
+- Setting is two calls (lock, then home). If the second fails, say so plainly.
+- Good test pair, both Cleveland: `cma-111654` (red Fuji) and `cma-118800` (stormy Fuji).
+
+**4. Story:** 2 or 3 whole sentences of the museum's own text, never rewritten. A tap on the two lines opens the existing About sheet, with the full story on top and
+"Source: <museum>" under it. New optional catalog fields with default values, filled by `catalog/collect.py` into `pool.json` without reordering or removing lines.
+License of each museum's TEXT, checked on 17 Dec 2026:
+- **Cleveland:** the whole dataset is CC0, with `description` and `did_you_know` (https://openaccess-api.clevelandart.org/). Contains HTML tags to remove.
+- **Art Institute of Chicago:** `description` is CC BY 4.0, the rest CC0 (https://api.artic.edu/docs/). So name the museum, link the license, and say the text is shortened.
+- **The Met, National Gallery of Art:** clear permission only for basic facts. No stories from them unless a clear license for the text turns up.
+- **Rijksmuseum:** its data is CC0, but much is in Dutch, and the app is English only. **NASA:** not checked yet. Check both first.
+- At most about 700 of the 2,000 launch pictures can have one. Never promise "every picture"; say "many pictures".
+- Museum servers are blocked in Claude's sandbox. Collecting runs on GitHub (the "Nightly catalog" workflow).
+
+**5. Moods** (Calm, Dark, Stormy, Cozy): one "Mood" chip with a small arrow, first in Explore's row, before Favorites. It opens a small menu; the chosen mood replaces the
+label, in amber with an x that clears it. All other chips stay exactly as they are. A mood or a category, never both: choosing one clears the other. Search and color still combine.
+About 200 pictures. **Claude suggests the sorting by looking at the pictures, the user approves it.** Store it in the catalog, not in the app's code.
+
+**The user's idea behind it (17 Dec 2026):** the cultural side matters: people learn about real art by real people. Keep that calm: no quizzes, lessons or "learn" tab.
+AI helped write the code; it never makes the art or the stories.
 
 Planned 15 Dec 2026 against commit `a73b348` (branch `explore-screen`, PR #1). Line numbers refer to that commit.
 Each chat reads **this file and the files listed for its milestone**, nothing else.
@@ -12,7 +81,8 @@ Each chat reads **this file and the files listed for its milestone**, nothing el
 | 3 | Public GitHub release v1.0 | [x] built and phone-tested; going public waits for Chats 4 and 5 | `chat3-release-v1` / PR #5 |
 | 4 | Style tab, before the first release: filters, radial focus, Lock / Home preview | [x] built and phone-tested | `chat4-style-tab` / PR #7 |
 | 5 | More pictures and museums, before the first release | [x] built and phone-tested | `chat5-more-museums` / PR #8 |
-| 1.1.0 | Updates itself, What's new, save to gallery, themed icon, share | [x] built, not yet phone-tested | `update-1.1.0` |
+| 1.2.0 | Five features, see above | [ ] in progress | `update-1.2.0` / PR #5 |
+| 1.1.0 | Updates itself, What's new, save to gallery, themed icon, share | [x] released on 17 Dec 2026 | `update-1.1.0` |
 
 **Which branch to start from:** `main` if it contains the previous milestone (for Chat 1: if it contains this file).
 Otherwise the previous milestone's branch from the table (for Chat 1: `explore-screen`).
