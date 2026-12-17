@@ -14,7 +14,7 @@ If feature 4 or 5 gets stuck, tell the user: the release goes out without it.
 | --- | --- | --- |
 | 1 | Not for me | [x] built, phone-tested by the user on 17 Dec 2026 |
 | 2 | Share a picture | [x] built, phone-tested by the user on 17 Dec 2026 |
-| 3 | Matching pair | [x] built, all checks pass; **waits for the user's phone test** (ask before starting 4) |
+| 3 | Matching pair | [x] built, phone-tested by the user on 17 Dec 2026 |
 | 4 | Story behind each picture | [ ] next |
 | 5 | Moods | [ ] |
 | - | What's new, README, `PRIVACY.md`, credits, this file | [ ] at the end |
@@ -46,7 +46,7 @@ the `FileProvider` in the manifest (`res/xml/shared_files.xml`).
 - Almost the same title = another print of the same work, so never a pair. Also skips a few real pairs (Waterloo Bridge at dusk / at sunset); that is on purpose.
 - Both wallpapers are drawn before the first is set. If the home screen fails after the lock screen worked, the message says so.
 
-**Bug fix, asked by the user on 17 Dec 2026** (done, waits for the phone test): every picture starts in Crop, also in auto-rotation and pairs. Before, small ones started
+**Bug fix, asked by the user on 17 Dec 2026** (done, phone-tested the same day): every picture starts in Crop, also in auto-rotation and pairs. Before, small ones started
 in Gradient fade. `isOldStartingFade` corrects hearts that had saved that fade (favorites file version 1 -> 2); a fade the user chose stays.
 The release notes now have 4 of at most 6 lines: exactly room for Story and Moods.
 
