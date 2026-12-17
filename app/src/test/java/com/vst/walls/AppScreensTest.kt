@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -147,6 +148,13 @@ class AppScreensTest {
     private fun forgetCatalog() =
         CatalogRepository::class.java.getDeclaredField("instance").apply { isAccessible = true }.set(null, null)
 
+    /** View models and the catalog stay with the first test's app, which can't hand out files any more. */
+    private fun freshApp() {
+        ViewModelProvider.AndroidViewModelFactory::class.java.getDeclaredField("_instance").apply { isAccessible = true }.set(null, null)
+        forgetCatalog()
+        CatalogRepository.get(RuntimeEnvironment.getApplication())
+    }
+
     @Test @Config(qualifiers = "w411dp-h891dp-port")
     fun `swiping through opened pictures`() {
         val dir = RuntimeEnvironment.getApplication().filesDir
@@ -268,10 +276,7 @@ class AppScreensTest {
     @Test @Config(qualifiers = "w411dp-h891dp-port")
     fun `share a picture`() {
         val app = RuntimeEnvironment.getApplication()
-        // View models and the catalog stay with the first test's app, which can't hand out files any more.
-        ViewModelProvider.AndroidViewModelFactory::class.java.getDeclaredField("_instance").apply { isAccessible = true }.set(null, null)
-        forgetCatalog()
-        CatalogRepository.get(app)
+        freshApp()
         ActivityScenario.launch(MainActivity::class.java).use {
             fun share(): Intent {
                 compose.onNodeWithContentDescription("More").performClick()
@@ -303,6 +308,46 @@ class AppScreensTest {
             compose.onNodeWithText("Old Hills").performClick()
             waitFor(hasContentDescription("More"))
             assertTrue(share().getStringExtra(Intent.EXTRA_TEXT)!!.startsWith("Old Hills\nThe Met\n\n"))
+        }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-port")
+    fun `matching pair`() {
+        val app = RuntimeEnvironment.getApplication()
+        val items = listOf("Rain" to "B. Printer (I)", "Snow" to "B. Printer (Dutch, 1800)", "Alone" to "C. Single").joinToString(",") { (title, artist) ->
+            """{"id":"met-$title","title":"$title","creator":"$artist","source":"The Met","sourceUrl":"https://example.org","license":"CC0-1.0",
+                "credit":"","image":"file://${app.filesDir}/picture.png","thumb":"file://${app.filesDir}/picture.png","width":2000,"height":3000}"""
+        }
+        File(app.filesDir, "catalog/catalog.json").writeText("""{"licenses":{},"items":[$items]}""")
+        freshApp()
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use {
+                waitFor(hasText("Set as wallpaper"))
+                compose.onNodeWithText("Matching pair").assertDoesNotExist() // never on Today
+                compose.onNodeWithText("Explore").performClick()
+                waitFor(hasText("3 images"))
+                compose.onNodeWithText("Alone").performClick()
+                waitFor(hasContentDescription("Back"))
+                compose.onNodeWithText("Matching pair").assertDoesNotExist()
+                compose.onNodeWithContentDescription("Back").performClick()
+                waitFor(hasText("3 images"))
+
+                compose.onNodeWithText("Rain").performClick()
+                waitFor(hasText("Matching pair"))
+                compose.onNodeWithText("Matching pair").performClick()
+                waitFor(hasText("Two works by B. Printer"))
+                waitFor(hasContentDescription("Lock screen: Rain"))
+                compose.onNodeWithContentDescription("Home screen: Snow").assertIsDisplayed()
+                compose.onNodeWithText("Swap").assertIsDisplayed().performClick()
+                waitFor(hasContentDescription("Lock screen: Snow"))
+                compose.onNodeWithContentDescription("Home screen: Rain").performTouchInput { swipeLeft() }
+                waitFor(hasText("Set both") and isEnabled())
+                compose.onNodeWithText("Set both").assertIsDisplayed().performClick()
+                waitFor(hasText("The pair is on your lock and home screens"))
+                compose.onNodeWithText("Swap").assertDoesNotExist()
+            }
+        } finally {
+            forgetCatalog()
         }
     }
 

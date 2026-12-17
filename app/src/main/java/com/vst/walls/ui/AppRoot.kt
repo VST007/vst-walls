@@ -93,6 +93,7 @@ private fun Tabs(
     favoritesVm: FavoritesViewModel = viewModel(),
     updateVm: UpdateViewModel = viewModel(),
     hiddenVm: HiddenViewModel = viewModel(),
+    pairVm: PairViewModel = viewModel(),
 ) {
     val applying by applyVm.applying.collectAsStateWithLifecycle()
     val message by applyVm.message.collectAsStateWithLifecycle()
@@ -101,6 +102,7 @@ private fun Tabs(
     val snackbar = remember { SnackbarHostState() }
     val hidden by hiddenVm.pictures.collectAsStateWithLifecycle()
     val hiddenIds = remember(hidden) { hidden.mapTo(HashSet()) { it.id } }
+    val pairs by pairVm.pairs.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val accessibility = LocalAccessibilityManager.current
     val context = LocalContext.current
@@ -132,6 +134,7 @@ private fun Tabs(
     var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
     var opened by remember { mutableStateOf<OpenPictures?>(null) }
     var editing by remember { mutableStateOf<CatalogItem?>(null) }
+    var pairing by remember { mutableStateOf<Pair<CatalogItem, CatalogItem>?>(null) }
     // Lives here so the grid is where you left it after opening an image or changing tabs.
     val gridState = rememberLazyStaggeredGridState()
 
@@ -221,9 +224,11 @@ private fun Tabs(
                         applying = applying,
                         favorites = looks.keys,
                         hidden = hiddenIds,
+                        pairs = pairs,
                         onEdit = { editing = it },
                         onBack = close,
                         onFavorite = favoritesVm::toggle,
+                        onPair = { item, partner -> pairing = item to partner },
                         onShare = ::share,
                         onHide = ::hideOrBringBack,
                     )
@@ -243,6 +248,13 @@ private fun Tabs(
                     )
                 }
             }
+        }
+    }
+
+    pairing?.let { (item, partner) ->
+        PairSheet(item, partner, onDismiss = { pairing = null }) { lock, home ->
+            pairing = null
+            applyVm.applyPair(lock, home)
         }
     }
 

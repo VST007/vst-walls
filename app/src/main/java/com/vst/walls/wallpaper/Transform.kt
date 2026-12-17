@@ -1,5 +1,6 @@
 package com.vst.walls.wallpaper
 
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.max
@@ -23,6 +24,20 @@ object WallpaperTransform {
             rotation = e.rotation,
             centerX = outW / 2f + e.offsetX * outW,
             centerY = outH / 2f + e.offsetY * outH,
+        )
+    }
+
+    /**
+     * Moves an unturned picture by ([dx], [dy]) output pixels, but never past its own edges: a picture that covers the
+     * screen keeps covering it, and one that shows whole stays whole.
+     */
+    fun drag(e: WallpaperEditState, imageW: Int, imageH: Int, outW: Int, outH: Int, dx: Float, dy: Float): WallpaperEditState {
+        val scale = placement(imageW, imageH, outW, outH, e).scale
+        val roomX = abs(imageW * scale - outW) / 2 / outW
+        val roomY = abs(imageH * scale - outH) / 2 / outH
+        return e.copy(
+            offsetX = (e.offsetX + dx / outW).coerceIn(-roomX, roomX),
+            offsetY = (e.offsetY + dy / outH).coerceIn(-roomY, roomY),
         )
     }
 

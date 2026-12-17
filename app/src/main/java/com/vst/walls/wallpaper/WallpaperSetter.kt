@@ -23,15 +23,17 @@ class WallpaperSetter(private val context: Context) {
     }
 
     /** Renders the picture and sets it as the wallpaper. Throws on failure. */
-    suspend fun apply(item: CatalogItem, target: Target, edit: WallpaperEditState) {
-        val result = render(item, edit)
+    suspend fun apply(item: CatalogItem, target: Target, edit: WallpaperEditState) = set(render(item, edit), target)
+
+    /** Sets a finished wallpaper. Throws on failure. */
+    suspend fun set(wallpaper: Bitmap, target: Target) {
         val flags = when (target) {
             Target.HOME -> WallpaperManager.FLAG_SYSTEM
             Target.LOCK -> WallpaperManager.FLAG_LOCK
             Target.BOTH -> WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
         }
         withContext(Dispatchers.IO) {
-            WallpaperManager.getInstance(context).setBitmap(result, null, true, flags)
+            WallpaperManager.getInstance(context).setBitmap(wallpaper, null, true, flags)
         }
     }
 
