@@ -52,7 +52,18 @@ jobs:
           chmod +x gradlew
           keytool -genkeypair -storetype PKCS12 -keystore "$RELEASE_KEYSTORE" -alias vst-walls -keyalg RSA \
             -storepass "$RELEASE_KEYSTORE_PASSWORD" -dname "CN=Throwaway"
-          ./gradlew --no-daemon testDebugUnitTest assembleDebug assembleRelease
+          ./gradlew --no-daemon testDebugUnitTest assembleRelease
+          # The test APK carries a copy of itself that is one version higher, so updating can be tried on a phone without a release.
+          ./gradlew --no-daemon assembleDebug -PtestUpdate
+          update=app/src/debug/assets/update
+          mkdir -p "$update"
+          cp app/build/outputs/apk/debug/app-debug.apk "$update/app.apk"
+          version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          jq -n --arg name "$version-updated" --arg sha "$(sha256sum "$update/app.apk" | cut -d' ' -f1)" \
+            --argjson code "$(( $(sed -n 's/.*versionCode = \([0-9]*\)$/\1/p' app/build.gradle.kts) + 1 ))" \
+            --rawfile notes "release-notes/$version.md" \
+            '{versionCode: $code, versionName: $name, apk: "asset:update/app.apk", sha256: $sha, notes: $notes}' > "$update/app.json"
+          ./gradlew --no-daemon assembleDebug
           "$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)" verify --print-certs \
             app/build/outputs/apk/release/app-release.apk | grep "CN=Throwaway"
 

@@ -63,8 +63,16 @@ The reserve holds a year of weekly pictures. The nightly job shows a warning whe
 2. On GitHub: Actions must be green on `main`. Then create the tag on `main`:
    `git tag v1.0.0 && git push origin v1.0.0`.
 3. The **Release** workflow makes a draft release with the signed APK and its SHA-256. Install that APK and test it.
-4. Press **Publish release**.
+4. Press **Publish release**. The rest is automatic: **Tell phones about a release** starts Nightly catalog, which publishes `app.json`
+   from that release. Every app from 1.1.0 on then shows a pop-up the next time it is opened. 1.0.0 has no such notice: it gets a card
+   as the first picture in Explore, within about 12 hours.
 
+The bullets in `release-notes/<version>.md` (`- **Title:** text`) are also the app's What's new, so write them for users and keep them to 3 to 6.
+
+**Took out a bad release?** Delete it or make it a draft, then run Nightly catalog by hand: the notice goes back to the version before.
+Phones that already updated can't go back, so fix it with a higher version number.
+
+A test build (the `vst-walls-debug-apk` artifact) has a pretend update inside, so the whole way of updating can be tried without a release.
 Test builds are a separate app, "VST Walls Test", so both can be on one phone.
 
 ## Reported images

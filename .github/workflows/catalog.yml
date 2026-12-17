@@ -1,6 +1,7 @@
 name: Nightly catalog
 
 # Every night: publishes catalog/pool.json up to today, which adds 12 new pictures every 7 days from WEEKLY_START on.
+# Also tells phones about the newest published release (app.json); published.yml starts it right after a release.
 # By hand with "collect": asks the museums for more pictures and gives back a longer pool.json. Steps: RELEASING.md.
 on:
   schedule:
@@ -59,8 +60,11 @@ jobs:
         env:
           WEEKLY_START: ${{ vars.WEEKLY_START }}
           # Once published: stop if a picture that phones already have would disappear or move.
+          GH_TOKEN: ${{ github.token }}
           LIVE: ${{ vars.PUBLISH_PAGES == 'true' && 'https://vst007.github.io/vst-walls/catalog.json' || '' }}
-        run: python catalog/build.py --out site --weekly-start "$WEEKLY_START" --live "$LIVE"
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > "$RUNNER_TEMP/release.json"
+          python catalog/build.py --out site --weekly-start "$WEEKLY_START" --live "$LIVE" --release "$RUNNER_TEMP/release.json"
 
       - uses: actions/upload-artifact@v4
         with:

@@ -15,11 +15,16 @@ import kotlin.math.max
 
 class WallpaperSetter(private val context: Context) {
 
-    /** Downloads the full image, renders it with the user's edits and sets it. Throws on failure. */
-    suspend fun apply(item: CatalogItem, target: Target, edit: WallpaperEditState) {
+    /** Downloads the full image and renders it with the user's edits, as large as the screen. Throws on failure. */
+    suspend fun render(item: CatalogItem, edit: WallpaperEditState): Bitmap {
         val (screenW, screenH) = ScreenSize.get(context)
         val scene = loadScene(context, item.image, max(screenW, screenH) * 2, screenW, screenH)
-        val result = withContext(Dispatchers.Default) { Renderer.render(scene, screenW, screenH, edit) }
+        return withContext(Dispatchers.Default) { Renderer.render(scene, screenW, screenH, edit) }
+    }
+
+    /** Renders the picture and sets it as the wallpaper. Throws on failure. */
+    suspend fun apply(item: CatalogItem, target: Target, edit: WallpaperEditState) {
+        val result = render(item, edit)
         val flags = when (target) {
             Target.HOME -> WallpaperManager.FLAG_SYSTEM
             Target.LOCK -> WallpaperManager.FLAG_LOCK

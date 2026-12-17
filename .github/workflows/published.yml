@@ -1,0 +1,19 @@
+name: Tell phones about a release
+
+# Pressing "Publish release" starts this. It runs the nightly catalog right away, which publishes app.json:
+# within minutes the app offers the new version. On main, because GitHub Pages doesn't accept a run from a tag.
+on:
+  release:
+    types: [published]
+
+permissions:
+  actions: write
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run catalog.yml --repo "$GITHUB_REPOSITORY" --ref main

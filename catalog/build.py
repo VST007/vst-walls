@@ -19,6 +19,7 @@ import datetime as dt
 import hashlib
 import json
 import re
+import shutil
 import sys
 import urllib.error
 import urllib.request
@@ -141,11 +142,50 @@ def live_ids(url: str) -> list[str]:
     """Ids in the published catalog; empty before the very first publish. Any other problem stops the run."""
     try:
         with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "VST Walls"}), timeout=60) as r:
-            return [e["id"] for e in json.loads(r.read())["items"]]
+            return [e["id"] for e in json.loads(r.read())["items"] if e["id"] != UPDATE_CARD]
     except urllib.error.HTTPError as e:
         if e.code == 404:
             return []
         raise
+
+
+# --------------------------------------------------------------------------- telling phones about a new version
+
+UPDATE_CARD = "app-update"  # the same id as in CatalogRepository.kt, which hides it from 1.1.0 on
+CARD_PICTURE = Path(__file__).with_name("update-card.jpg")
+PAGES = "https://vst007.github.io/vst-walls/"
+
+
+def app_release(release: dict) -> dict:
+    """app.json for the app's own update notice, from GitHub's answer about the newest published release."""
+    version = re.fullmatch(r"v(\d+)\.(\d\d?)\.(\d\d?)", release["tag_name"])
+    apks = [a for a in release["assets"] if a["name"].endswith(".apk")]
+    if not version or len(apks) != 1:
+        raise ValueError(f"release {release['tag_name']} needs a tag like v1.2.3 and exactly one APK")
+    digest = apks[0].get("digest") or ""
+    if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+        raise ValueError(f"GitHub gave no SHA-256 for {apks[0]['name']}")
+    major, minor, patch = map(int, version.groups())
+    return {
+        "versionCode": major * 10000 + minor * 100 + patch,
+        "versionName": f"{major}.{minor}.{patch}",
+        "apk": apks[0]["browser_download_url"],
+        "sha256": digest.removeprefix("sha256:"),
+        "page": release["html_url"],
+        "notes": (release.get("body") or "").replace("\r\n", "\n"),
+    }
+
+
+def update_card(app: dict) -> dict:
+    """1.0.0 has no update notice, but it shows this list: so the first "picture" in Explore tells it about the new version.
+    It must never become a wallpaper by itself: it isn't in daily.json, and "blur" keeps it out of the app's own daily pick."""
+    return {
+        "id": UPDATE_CARD, "title": f"Version {app['versionName']} is here", "creator": "Update VST Walls", "year": "",
+        "source": "VST Walls", "sourceUrl": app["apk"], "license": "Free update",
+        "credit": "Tap \u201cView on source site\u201d below to download the new version. Open the file to install it. Your favorites stay.",
+        "image": PAGES + CARD_PICTURE.name, "thumb": PAGES + CARD_PICTURE.name, "width": 1080, "height": 1620,
+        "focus": [0.5, 0.5], "fit": "blur", "collections": [], "colors": [], "aspect": 0.667, "tags": ["update"],
+    }
 
 
 # --------------------------------------------------------------------------- main
@@ -165,6 +205,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--weekly-start", type=a_date, default=None, help="date of the first 12 new pictures; empty = none yet")
     ap.add_argument("--today", type=a_date, default=None, help="pretend it is this date")
     ap.add_argument("--live", help="address of the published catalog.json; stop if a picture in it would be lost or moved")
+    ap.add_argument("--release", type=Path, help="GitHub's answer about the newest release; adds app.json and the card for 1.0.0")
     ap.add_argument("--pool", type=Path, default=POOL)
     ap.add_argument("--blocklist", type=Path, default=Path(__file__).with_name("blocklist.txt"))
     args = ap.parse_args(argv)
@@ -182,6 +223,18 @@ def main(argv: list[str] | None = None) -> int:
             return 1
 
     args.out.mkdir(parents=True, exist_ok=True)
+    if args.release:
+        try:
+            app = app_release(json.loads(args.release.read_text(encoding="utf-8")))
+        except (KeyError, ValueError) as e:
+            # The pictures matter more: publish them, without an update notice.
+            print(f"::warning::No update notice: {e}")
+        else:
+            (args.out / "app.json").write_text(json.dumps(app, ensure_ascii=False, indent=1), encoding="utf-8")
+            if app["versionCode"] > 10000:
+                catalog["items"].insert(0, update_card(app))
+                shutil.copy(CARD_PICTURE, args.out)
+            print(f"app.json: {app['versionName']}")
     (args.out / "catalog.json").write_text(json.dumps(catalog, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (args.out / "daily.json").write_text(json.dumps(daily, indent=1), encoding="utf-8")
     weekly = sum("released" in e for e in catalog["items"])

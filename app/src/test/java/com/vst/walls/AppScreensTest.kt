@@ -24,6 +24,11 @@ import androidx.test.core.app.ActivityScenario
 import com.vst.walls.data.CatalogRepository
 import com.vst.walls.data.Credits
 import com.vst.walls.ui.Welcome
+import com.vst.walls.update.AppRelease
+import com.vst.walls.update.UpdateState
+import com.vst.walls.update.Updater
+import com.vst.walls.update.WhatsNew
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -47,6 +52,7 @@ class AppScreensTest {
     /** A fresh downloaded catalog, so the test needs no internet. */
     @Before fun setUp() {
         Welcome(RuntimeEnvironment.getApplication()).seen = true
+        WhatsNew(RuntimeEnvironment.getApplication()).seen = BuildConfig.VERSION_CODE
         val file = File(RuntimeEnvironment.getApplication().filesDir, "picture.png")
         val pixels = IntArray(600 * 900) { i -> Color.rgb(60 + i / 900 / 4, 200 - i / 600 / 8, 90 + i % 600 / 8) }
         file.outputStream().use {
@@ -55,7 +61,8 @@ class AppScreensTest {
         val picture = "file://${file.path}"
         val dir = File(RuntimeEnvironment.getApplication().filesDir, "catalog").apply { mkdirs() }
         File(dir, "catalog.json").writeText(
-            """{"licenses":{"CC0-1.0":{"label":"CC0 1.0","url":"https://example.org"}},"items":[{"id":"met-1",
+            """{"licenses":{"CC0-1.0":{"label":"CC0 1.0","url":"https://example.org"}},"items":[
+            {"id":"app-update","title":"Only for 1.0.0","source":"VST Walls","sourceUrl":"","license":"","credit":"","image":"","thumb":""},{"id":"met-1",
             "title":"Hills","creator":"A. Painter","source":"The Met","sourceUrl":"https://example.org","license":"CC0-1.0",
             "credit":"The Met, CC0","image":"$picture","thumb":"$picture","width":2000,"height":3000,"released":"${LocalDate.now()}"},{"id":"met-2","title":"Old Hills","source":"The Met",
             "sourceUrl":"https://example.org","license":"CC0-1.0","credit":"","image":"$picture","thumb":"$picture","fit":"blur"}]}""",
@@ -232,6 +239,64 @@ class AppScreensTest {
             waitFor(hasText("Start exploring"))
             compose.onNodeWithText("Start exploring").performScrollTo().performClick()
             waitFor(hasText("Set as wallpaper"))
+        }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-port")
+    fun `what's new shows once, to people who update`() {
+        val versions = WhatsNew(RuntimeEnvironment.getApplication())
+        versions.seen = 0 // as after 1.0.0
+        val title = "What\u2019s new in ${BuildConfig.VERSION_NAME}"
+        ActivityScenario.launch(MainActivity::class.java).use {
+            waitFor(hasText(title))
+            versions.highlights().forEach { line -> compose.onNodeWithText(line.title).assertExists() }
+            compose.onNodeWithText("Got it").performClick()
+            compose.waitUntil(5_000) { compose.onAllNodes(hasText(title)).fetchSemanticsNodes().isEmpty() }
+        }
+        assertEquals(BuildConfig.VERSION_CODE, versions.seen)
+
+        // A new user gets the welcome instead.
+        versions.seen = 0
+        Welcome(RuntimeEnvironment.getApplication()).seen = false
+        ActivityScenario.launch(MainActivity::class.java).use {
+            waitFor(hasText("Start exploring"))
+            compose.onNodeWithText("Start exploring").performClick()
+            waitFor(hasText("Set as wallpaper"))
+            compose.onNodeWithText(title).assertDoesNotExist()
+        }
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun updateState() = Updater::class.java.getDeclaredField("_state").apply { isAccessible = true }
+        .get(Updater.get(RuntimeEnvironment.getApplication())) as MutableStateFlow<UpdateState>
+
+    @Test @Config(qualifiers = "w411dp-h891dp-port")
+    fun `a new version pops up once, then waits in Explore`() {
+        val release = AppRelease(99999, "9.9.9", "", "", notes = "- **Big news:** text")
+        updateState().value = UpdateState.Available(release)
+        val title = "Version 9.9.9 is here"
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use {
+                waitFor(hasText("Big news"))
+                compose.onNodeWithText("Update").assertIsDisplayed()
+                compose.onNodeWithText("Later").performClick()
+                compose.waitUntil(5_000) { compose.onAllNodes(hasText(title)).fetchSemanticsNodes().isEmpty() }
+                waitFor(hasText("Set as wallpaper"))
+                compose.onNodeWithText("Explore").performClick()
+                waitFor(hasText(title, substring = true))
+                compose.onNodeWithText(title, substring = true).performClick()
+                waitFor(hasText("Big news"))
+                updateState().value = UpdateState.Downloading(release, 0.43f)
+                waitFor(hasText("Downloading, 43%"))
+                updateState().value = UpdateState.Failed(release, "Something went wrong")
+                waitFor(hasText("Download page"))
+            }
+            ActivityScenario.launch(MainActivity::class.java).use {
+                waitFor(hasText("Set as wallpaper"))
+                compose.onNodeWithText(title).assertDoesNotExist()
+            }
+        } finally {
+            updateState().value = UpdateState.None
         }
     }
 

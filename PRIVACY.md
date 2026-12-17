@@ -9,7 +9,8 @@ and which file was asked for:
 
 | What | Server |
 | --- | --- |
-| The list of pictures | GitHub Pages (`vst007.github.io`) |
+| The list of pictures, and whether there is a newer version | GitHub Pages (`vst007.github.io`) |
+| An update, only after you tap Update | GitHub (`github.com` and its download server) |
 | The pictures | The Met (`images.metmuseum.org`), Art Institute of Chicago (`www.artic.edu`), Cleveland Museum of Art (`openaccess-cdn.clevelandart.org`), National Gallery of Art (`api.nga.gov`), Rijksmuseum (`iiif.micr.io`), NASA (`images-assets.nasa.gov`) |
 
 Their own privacy policies apply to those requests. Links such as "View on source site" and "Report this image"
@@ -17,12 +18,13 @@ open in your browser. An image report is a public GitHub issue and needs a GitHu
 
 ## What stays on your phone
 
-- Favorites, with the look you saved, the auto-rotation settings, and that you have seen the welcome screen.
+- Favorites, with the look you saved, the auto-rotation settings, that you have seen the welcome screen, and which version you were told about.
 - Copies of your own photos that you add to favorites. The app sees only the photos you pick, and never uploads them.
+- Pictures you save to your gallery. They are yours, and stay there after the app is gone.
 - Downloaded pictures, kept for a while so they load faster.
 
 If backup is on in your phone's settings, Android may include the favorites list and the welcome screen note in your backup.
-Your own photos and the rotation settings are left out. Uninstalling the app deletes everything it stored on the phone.
+Your own photos and the rotation settings are left out. Uninstalling the app deletes everything else it stored on the phone.
 
 ## Permissions
 
@@ -30,9 +32,10 @@ Your own photos and the rotation settings are left out. Uninstalling the app del
 | --- | --- |
 | Internet | Load the pictures and the list |
 | Set wallpaper | Set the picture you choose |
+| Install and update packages | Install a new version of VST Walls itself, only after you tap Update |
 | Network state, run at startup, keep awake, foreground service | Added by Android's WorkManager library, which runs auto-rotation in the background and after a restart |
 
-None of these shows a permission question, and the app has no access to your photos, location or contacts.
+The first update needs your OK in Android's settings ("Allow from this source"). None of the others shows a question, and the app has no access to your photos, location or contacts.
 
 ## Questions
 
