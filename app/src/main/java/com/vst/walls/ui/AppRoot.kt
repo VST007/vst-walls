@@ -24,18 +24,22 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -52,6 +56,8 @@ import com.vst.walls.ui.theme.Paper
 import com.vst.walls.update.UpdateState
 import com.vst.walls.update.WhatsNew
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** The tabs that exist so far. Generate and Settings join when they are built. */
 private enum class Tab(val label: String, @DrawableRes val icon: Int) {
@@ -85,12 +91,38 @@ private fun Tabs(
     applyVm: ApplyViewModel = viewModel(),
     favoritesVm: FavoritesViewModel = viewModel(),
     updateVm: UpdateViewModel = viewModel(),
+    hiddenVm: HiddenViewModel = viewModel(),
 ) {
     val applying by applyVm.applying.collectAsStateWithLifecycle()
     val message by applyVm.message.collectAsStateWithLifecycle()
     val looks by favoritesVm.looks.collectAsStateWithLifecycle()
     val favoritesMessage by favoritesVm.message.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val hidden by hiddenVm.pictures.collectAsStateWithLifecycle()
+    val hiddenIds = remember(hidden) { hidden.mapTo(HashSet()) { it.id } }
+    val scope = rememberCoroutineScope()
+    val accessibility = LocalAccessibilityManager.current
+
+    /** "Not for me", with a few seconds to undo it. On a picture that is already hidden: brings it back. */
+    fun hideOrBringBack(item: CatalogItem) {
+        if (item.id in hiddenIds) {
+            hiddenVm.bringBack(item.id)
+            return
+        }
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            if (!hiddenVm.hide(item)) {
+                snackbar.showSnackbar("Couldn\u2019t save that")
+                return@launch
+            }
+            // Longer for people who set Android to give them more time to act.
+            val time = accessibility?.calculateRecommendedTimeoutMillis(UNDO_TIME, containsText = true, containsControls = true)
+            val answer = withTimeoutOrNull(time ?: UNDO_TIME) {
+                snackbar.showSnackbar("Won\u2019t come up by itself again", actionLabel = "Undo", duration = SnackbarDuration.Indefinite)
+            }
+            if (answer == SnackbarResult.ActionPerformed) hiddenVm.bringBack(item.id)
+        }
+    }
 
     var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
     var opened by remember { mutableStateOf<OpenPictures?>(null) }
@@ -145,7 +177,13 @@ private fun Tabs(
         contentColor = Paper,
         contentWindowInsets = WindowInsets(0),
         snackbarHost = {
-            SnackbarHost(snackbar, if (showBar) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars))
+            // Over a picture's card, a message covers exactly the row of buttons, not half of it.
+            val overCard = editing == null && (opened != null || tab == Tab.TODAY)
+            SnackbarHost(
+                snackbar,
+                (if (showBar) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars))
+                    .padding(horizontal = if (overCard) 12.dp else 0.dp).padding(bottom = if (overCard) 24.dp else 0.dp),
+            )
         },
         bottomBar = { if (showBar) BottomBar(tab, onSelect = { tab = it }) },
     ) { padding ->
@@ -178,12 +216,14 @@ private fun Tabs(
                         onIndex = { opened = opened?.copy(index = it) },
                         applying = applying,
                         favorites = looks.keys,
+                        hidden = hiddenIds,
                         onEdit = { editing = it },
                         onBack = close,
                         onFavorite = favoritesVm::toggle,
+                        onHide = ::hideOrBringBack,
                     )
                 }
-                tab == Tab.TODAY -> TodayScreen(applying, onEdit = { editing = it })
+                tab == Tab.TODAY -> TodayScreen(applying, onEdit = { editing = it }, onHide = ::hideOrBringBack)
                 else -> {
                     BackHandler { tab = Tab.TODAY }
                     ExploreScreen(
@@ -211,6 +251,9 @@ private fun Tabs(
         UpdateSheet(found, onUpdate = updateVm::update, onDismiss = { showUpdate = false })
     }
 }
+
+/** How long Undo stays, in milliseconds. */
+private const val UNDO_TIME = 6000L
 
 /** Scrolls to a tile, unless it was still on the screen when the grid was left. */
 private fun LazyStaggeredGridState.show(tile: Int) {

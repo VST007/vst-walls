@@ -1,5 +1,6 @@
 package com.vst.walls.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,14 +8,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -44,12 +50,18 @@ import com.vst.walls.work.RotationInterval
 import com.vst.walls.work.RotationSettings
 import com.vst.walls.work.RotationSource
 
-/** Auto-rotation settings. Nothing changes until Save. */
+/**
+ * Auto-rotation settings. Nothing changes until Save.
+ *
+ * @param hidden how many pictures are marked "Not for me". Their line shows only when there are some.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RotationSheet(
     current: RotationSettings,
     hasFavorites: Boolean,
+    hidden: Int,
+    onHidden: () -> Unit,
     onDismiss: () -> Unit,
     onSave: (RotationSettings) -> Unit,
 ) {
@@ -99,6 +111,19 @@ fun RotationSheet(
                 }
                 Choice("Set on", Target.entries, draft.target, ::targetLabel) { draft = draft.copy(target = it) }
                 Text(explanation(draft, current, hasFavorites), color = Muted, fontSize = 13.sp)
+            }
+
+            if (hidden > 0) Column {
+                HorizontalDivider(color = Line)
+                Row(
+                    Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onHidden).heightIn(min = 48.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Not for me", color = Paper, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    Text(if (hidden == 1) "1 picture" else "$hidden pictures", color = Muted, fontSize = 14.sp)
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Muted)
+                }
             }
 
             Button(onClick = { onSave(draft) }, modifier = Modifier.fillMaxWidth().height(50.dp)) {

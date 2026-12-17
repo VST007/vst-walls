@@ -1,0 +1,31 @@
+package com.vst.walls.ui
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.vst.walls.data.CatalogItem
+import com.vst.walls.data.HiddenStore
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/** "Not for me", and bringing pictures back. */
+class HiddenViewModel(app: Application) : AndroidViewModel(app) {
+    private val store = HiddenStore.get(app)
+
+    /** Newest first. */
+    val pictures: StateFlow<List<CatalogItem>> = store.pictures
+        .map { it.orEmpty() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    init { viewModelScope.launch { runCatching { store.load() } } }
+
+    /** True once it's saved. */
+    suspend fun hide(item: CatalogItem): Boolean = runCatching { store.hide(item) }.isSuccess
+
+    fun bringBack(id: String) {
+        viewModelScope.launch { runCatching { store.bringBack(id) } }
+    }
+}

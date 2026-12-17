@@ -12,13 +12,14 @@ object DailyPick {
     fun pick(date: LocalDate, ids: Collection<String>): String? =
         ids.minByOrNull { sha256Hex("$date|$it") }
 
-    fun today(date: LocalDate, catalog: Catalog, daily: Daily?): CatalogItem? {
-        if (catalog.items.isEmpty()) return null
-        val byId = catalog.items.associateBy { it.id }
+    /** @param hidden ids marked "Not for me". Another picture takes their day, the same one in Today and in auto-rotation. */
+    fun today(date: LocalDate, catalog: Catalog, daily: Daily?, hidden: Set<String> = emptySet()): CatalogItem? {
+        val items = catalog.items.filter { it.id !in hidden }
+        val byId = items.associateBy { it.id }
         daily?.days?.firstOrNull { it.date == date.toString() }?.let { day ->
             byId[day.id]?.let { return it }
         }
-        val preferred = catalog.items.filter { it.fit == "crop" }.ifEmpty { catalog.items }
+        val preferred = items.filter { it.fit == "crop" }.ifEmpty { items }
         return pick(date, preferred.map { it.id })?.let { byId[it] }
     }
 

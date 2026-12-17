@@ -41,6 +41,16 @@ class DailyPickTest {
     }
 
     @Test
+    fun neverPicksAHiddenPicture() {
+        val catalog = Catalog(items = listOf(item("a"), item("b"), item("c")))
+        val daily = Daily(days = listOf(DailyDay("2026-12-15", "c")))
+        assertEquals(DailyPick.pick(day, listOf("a", "b")), DailyPick.today(day, catalog, daily, setOf("c"))?.id)
+        assertEquals("b", DailyPick.today(day, catalog, daily, setOf("a", "c"))?.id)
+        assertEquals("c", DailyPick.today(day, catalog, daily, setOf("a", "b"))?.id)
+        assertNull(DailyPick.today(day, catalog, daily, setOf("a", "b", "c")))
+    }
+
+    @Test
     fun emptyCatalogGivesNull() {
         assertNull(DailyPick.today(day, Catalog(), null))
     }

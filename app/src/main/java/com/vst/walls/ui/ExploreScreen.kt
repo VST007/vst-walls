@@ -217,11 +217,13 @@ private fun Filters(
 
 /** The clock icon, amber while the wallpaper changes by itself, and the sheet it opens. */
 @Composable
-private fun RotationButton(hasFavorites: Boolean) {
+private fun RotationButton(hasFavorites: Boolean, hiddenVm: HiddenViewModel = viewModel()) {
     val context = LocalContext.current
     val scheduler = remember { RotationScheduler(context) }
     var settings by remember { mutableStateOf(scheduler.settings) }
     var open by remember { mutableStateOf(false) }
+    val hidden by hiddenVm.pictures.collectAsStateWithLifecycle()
+    var showHidden by remember { mutableStateOf(false) }
 
     IconButton(onClick = { open = true }) {
         Icon(
@@ -231,10 +233,23 @@ private fun RotationButton(hasFavorites: Boolean) {
         )
     }
     if (open) {
-        RotationSheet(settings, hasFavorites, onDismiss = { open = false }) {
+        RotationSheet(
+            settings, hasFavorites, hidden = hidden.size, onHidden = { showHidden = true }, onDismiss = { open = false },
+        ) {
             scheduler.save(it)
             settings = it
             open = false
+        }
+        // With the last picture brought back, there is nothing left to show.
+        if (showHidden && hidden.isNotEmpty()) {
+            HiddenSheet(
+                hidden,
+                onBringBack = {
+                    if (hidden.size == 1) showHidden = false
+                    hiddenVm.bringBack(it)
+                },
+                onDismiss = { showHidden = false },
+            )
         }
     }
 }

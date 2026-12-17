@@ -14,8 +14,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // 1.2.3 -> 10203. Raise both for every release; the git tag must be "v" + versionName.
-        versionCode = 10100
-        versionName = "1.1.0"
+        versionCode = 10200
+        versionName = "1.2.0"
         // A test build one version higher, which android.yml packs into the normal test build to try updating (-PtestUpdate).
         if (project.hasProperty("testUpdate")) versionCode = versionCode!! + 1
 

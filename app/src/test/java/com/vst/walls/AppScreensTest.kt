@@ -216,6 +216,50 @@ class AppScreensTest {
     }
 
     @Test @Config(qualifiers = "w411dp-h891dp-port")
+    fun `not for me, undo and bring back`() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            fun choose(entry: String) {
+                compose.onNodeWithContentDescription("More").performClick()
+                waitFor(hasText(entry))
+                compose.onNodeWithText(entry).performClick()
+            }
+            // Today shows another picture at once; Undo brings the first one back.
+            waitFor(hasText("Hills"))
+            choose("Not for me")
+            waitFor(hasText("Old Hills"))
+            waitFor(hasText("Undo"))
+            compose.onNodeWithText("Undo").performClick()
+            waitFor(hasText("Hills"))
+
+            // Both pictures stay in Explore. A hidden one offers the way back in its menu.
+            choose("Not for me")
+            waitFor(hasText("Old Hills"))
+            // The message leaves by itself.
+            compose.waitUntil(30_000) { compose.onAllNodes(hasText("Undo")).fetchSemanticsNodes().isEmpty() }
+            compose.onNodeWithText("Explore").performClick()
+            waitFor(hasText("2 images"))
+            compose.onNodeWithText("Hills").performClick()
+            waitFor(hasContentDescription("More"))
+            compose.onNodeWithContentDescription("More").performClick()
+            waitFor(hasText("Bring back"))
+            compose.onNodeWithText("About this image").performClick()
+            waitFor(hasText("Credit line"))
+        }
+        ActivityScenario.launch(MainActivity::class.java).use {
+            waitFor(hasText("Old Hills"))
+            compose.onNodeWithText("Explore").performClick()
+            waitFor(hasContentDescription("Change wallpaper automatically, off"))
+            compose.onNodeWithContentDescription("Change wallpaper automatically, off").performClick()
+            waitFor(hasText("1 picture"))
+            compose.onNodeWithText("Not for me").performClick()
+            waitFor(hasContentDescription("Bring back Hills"))
+            compose.onNodeWithContentDescription("Bring back Hills").performClick()
+            compose.waitUntil(5_000) { compose.onAllNodes(hasText("1 picture")).fetchSemanticsNodes().isEmpty() }
+        }
+        ActivityScenario.launch(MainActivity::class.java).use { waitFor(hasText("Hills")) }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-port")
     fun `welcome shows only the first time`() {
         val welcome = Welcome(RuntimeEnvironment.getApplication())
         welcome.seen = false

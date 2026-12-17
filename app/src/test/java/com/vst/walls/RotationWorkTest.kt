@@ -13,6 +13,7 @@ import androidx.work.WorkManager
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.vst.walls.data.FavoritesStore
+import com.vst.walls.data.HiddenStore
 import com.vst.walls.data.OwnPhotos
 import com.vst.walls.wallpaper.Target
 import com.vst.walls.wallpaper.WallpaperEditState
@@ -89,6 +90,34 @@ class RotationWorkTest {
         assertEquals(Color.BLUE, wallpaperColor())
         assertEquals(ListenableWorker.Result.success(), run())
         assertEquals(red.id, scheduler.lastFavorite)
+    }
+
+    @Test fun `the worker never sets a hidden favorite`() = runBlocking {
+        val store = FavoritesStore.get(context)
+        store.load().forEach { store.remove(it.item.id) }
+        val pictures = listOf(Color.RED, Color.GREEN, Color.BLUE).map(::ownPhoto)
+        pictures.forEachIndexed { i, it -> store.save(it, WallpaperEditState(), now = 10L - i) }
+        val scheduler = RotationScheduler(context).apply { save(favorites) }
+        val hidden = HiddenStore.get(context)
+        try {
+            hidden.hide(pictures[1])
+            for (next in listOf(0, 2, 0)) {
+                assertEquals(ListenableWorker.Result.success(), run())
+                assertEquals(pictures[next].id, scheduler.lastFavorite)
+            }
+            // Hiding the wallpaper that is on now keeps the order going from there.
+            hidden.bringBack(pictures[1].id)
+            hidden.hide(pictures[0])
+            assertEquals(ListenableWorker.Result.success(), run())
+            assertEquals(pictures[1].id, scheduler.lastFavorite)
+            // Nothing left to show: the wallpaper stays, and the worker doesn't keep trying.
+            pictures.forEach { hidden.hide(it) }
+            assertEquals(ListenableWorker.Result.success(), run())
+            assertEquals(pictures[1].id, scheduler.lastFavorite)
+            assertEquals(Color.GREEN, wallpaperColor())
+        } finally {
+            pictures.forEach { hidden.bringBack(it.id) }
+        }
     }
 
     /** In the background, as on a phone, while this thread keeps the simulated main thread going for Coil. */

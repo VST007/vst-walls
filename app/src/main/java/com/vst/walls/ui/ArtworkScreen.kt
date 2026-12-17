@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -30,9 +31,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -58,12 +62,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,6 +85,7 @@ import com.vst.walls.data.AppLinks
 import com.vst.walls.data.CatalogItem
 import com.vst.walls.data.LicenseInfo
 import com.vst.walls.data.isOwnPhoto
+import com.vst.walls.R
 import com.vst.walls.ui.theme.Amber
 import com.vst.walls.ui.theme.Ink
 import com.vst.walls.ui.theme.Line
@@ -97,6 +105,7 @@ import kotlin.math.roundToInt
  * @param eyebrow small amber line above the title; leave empty to show only the license.
  * @param onBack shows a back button instead of the app name, and lets a tap open the picture alone.
  * @param onViewing called when the picture is shown alone (true) and when its card is back (false).
+ * @param hidden the picture is already marked "Not for me"; the menu then offers to bring it back.
  * @param onFavorite shows a heart next to the back button. Today has none: its layout stays as it is.
  */
 @Composable
@@ -106,6 +115,8 @@ fun ArtworkScreen(
     eyebrow: String,
     applying: Boolean,
     onEdit: () -> Unit,
+    onHide: () -> Unit,
+    hidden: Boolean = false,
     onBack: (() -> Unit)? = null,
     favorite: Boolean = false,
     onFavorite: (() -> Unit)? = null,
@@ -228,14 +239,42 @@ fun ArtworkScreen(
                             Text("Set as wallpaper", fontWeight = FontWeight.SemiBold)
                         }
                     }
-                    if (!item.isOwnPhoto) OutlinedIconButton(onClick = { showInfo = true }, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Outlined.Info, contentDescription = "About this image", tint = Paper)
-                    }
+                    if (!item.isOwnPhoto) MoreMenu(hidden, onInfo = { showInfo = true }, onHide = onHide)
                 }
             }
         }
 
         if (showInfo) InfoSheet(item, license, onDismiss = { showInfo = false })
+    }
+}
+
+/** The three dots next to the main button: everything that isn't needed for setting a wallpaper. */
+@Composable
+private fun MoreMenu(hidden: Boolean, onInfo: () -> Unit, onHide: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    @Composable
+    fun Entry(label: String, icon: Painter, onClick: () -> Unit) = DropdownMenuItem(
+        text = { Text(label, color = Paper, fontSize = 14.sp) },
+        leadingIcon = { Icon(icon, contentDescription = null, tint = Muted, modifier = Modifier.size(20.dp)) },
+        onClick = {
+            open = false
+            onClick()
+        },
+    )
+    Box {
+        OutlinedIconButton(onClick = { open = true }, modifier = Modifier.size(48.dp)) {
+            Icon(Icons.Filled.MoreVert, contentDescription = "More", tint = Paper)
+        }
+        DropdownMenu(
+            expanded = open,
+            onDismissRequest = { open = false },
+            shape = RoundedCornerShape(14.dp),
+            containerColor = SurfaceHigh,
+            border = BorderStroke(1.dp, Line),
+        ) {
+            Entry("About this image", rememberVectorPainter(Icons.Outlined.Info), onInfo)
+            Entry(if (hidden) "Bring back" else "Not for me", painterResource(R.drawable.ic_hide), onHide)
+        }
     }
 }
 

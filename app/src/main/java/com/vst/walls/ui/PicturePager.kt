@@ -32,9 +32,11 @@ fun PicturePager(
     onIndex: (Int) -> Unit,
     applying: Boolean,
     favorites: Set<String>,
+    hidden: Set<String>,
     onEdit: (CatalogItem) -> Unit,
     onBack: () -> Unit,
     onFavorite: (CatalogItem) -> Unit,
+    onHide: (CatalogItem) -> Unit,
 ) {
     val context = LocalContext.current
     val pager = rememberPagerState(open.index) { open.items.size }
@@ -71,6 +73,8 @@ fun PicturePager(
             onBack = onBack,
             favorite = item.id in favorites,
             onFavorite = { onFavorite(item) },
+            hidden = item.id in hidden,
+            onHide = { onHide(item) },
             onViewing = { viewing = it },
         )
     }

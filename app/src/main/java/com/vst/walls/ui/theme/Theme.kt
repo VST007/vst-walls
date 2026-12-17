@@ -41,6 +41,10 @@ private val Colors = darkColorScheme(
     onSecondaryContainer = OnAmber,
     outline = Line,
     outlineVariant = Line,
+    // The short messages at the bottom, and their Undo.
+    inverseSurface = Paper,
+    inverseOnSurface = Ink,
+    inversePrimary = Color(0xFF7A5200),
 )
 
 // Both are variable fonts: one file each, with the weight set per use (works from Android 8, our minimum).
