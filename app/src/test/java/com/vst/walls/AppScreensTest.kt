@@ -405,6 +405,60 @@ class AppScreensTest {
     }
 
     /** Otherwise new things in the catalog stay invisible in a test build, because the published one lacks them. */
+    @Test @Config(qualifiers = "w411dp-h891dp-port")
+    fun `pair stress`() {
+        val app = RuntimeEnvironment.getApplication()
+        val items = listOf("Rain" to "B. Printer (I)", "Snow" to "B. Printer (Dutch, 1800)", "Alone" to "C. Single").joinToString(",") { (title, artist) ->
+            """{"id":"met-$title","title":"$title","creator":"$artist","source":"The Met","sourceUrl":"https://example.org","license":"CC0-1.0",
+                "credit":"","image":"file://${app.filesDir}/picture.png","thumb":"file://${app.filesDir}/picture.png","width":2000,"height":3000}"""
+        }
+        File(app.filesDir, "catalog/catalog.json").writeText("""{"licenses":{},"items":[$items]}""")
+        val wrong = mutableListOf<String>()
+        try {
+            repeat(40) { round ->
+                freshApp()
+                coil.Coil.imageLoader(app).memoryCache?.clear()
+                try {
+            ActivityScenario.launch(MainActivity::class.java).use {
+                waitFor(hasText("Set as wallpaper"))
+                compose.onNodeWithText("Matching pair").assertDoesNotExist() // never on Today
+                compose.onNodeWithText("Explore").performClick()
+                waitFor(hasText("3 images"))
+                compose.onNodeWithText("Alone").performClick()
+                waitFor(hasContentDescription("Back"))
+                compose.onNodeWithText("Matching pair").assertDoesNotExist()
+                compose.onNodeWithContentDescription("Back").performClick()
+                waitFor(hasText("3 images"))
+
+                compose.onNodeWithText("Rain").performClick()
+                waitFor(hasText("Matching pair"))
+                compose.onNodeWithText("Matching pair").performClick()
+                waitFor(hasText("Two works by B. Printer"))
+                waitFor(hasContentDescription("Lock screen: Rain"))
+                compose.onNodeWithContentDescription("Home screen: Snow").assertIsDisplayed()
+                compose.onNodeWithText("Swap").assertIsDisplayed().performClick()
+                waitFor(hasContentDescription("Lock screen: Snow"))
+                compose.onNodeWithContentDescription("Home screen: Rain").performTouchInput { swipeLeft() }
+                waitFor(hasText("Set both") and isEnabled())
+                compose.onNodeWithText("Set both").assertIsDisplayed().performClick()
+                waitFor(hasText("The pair is on your lock and home screens"))
+                compose.onNodeWithText("Swap").assertDoesNotExist()
+            }
+
+                } catch (e: AssertionError) {
+                    val stacks = Thread.getAllStackTraces().filter { (th, st) -> st.any { "coil" in it.className || "walls" in it.className || "kotlinx" in it.className || "okio" in it.className } }
+                        .map { (th, st) -> th.name + " " + th.state + "\n   " + st.take(22).joinToString("\n   ") }
+                    wrong += "ROUND $round: ${e.message}\n" + stacks.joinToString("\n")
+                }
+            }
+            if (wrong.isNotEmpty()) throw AssertionError("${wrong.size} of 40 went wrong\n" + wrong.take(2).joinToString("\n"))
+            println("ALL 40 FINE")
+        } finally {
+            forgetCatalog()
+        }
+    }
+
+    /** Otherwise new things in the catalog stay invisible in a test build, because the published one lacks them. */
     @Test
     fun `a test build ignores what an older build downloaded`() {
         val app = RuntimeEnvironment.getApplication()
