@@ -585,6 +585,8 @@ Asked for by the user: the app must tell people about new versions and update it
 - **What's new is `release-notes/<version>.md`**, bundled as an asset. Only bullets like `- **Title:** text` count.
 - **1.0.0 gets a card** (`app-update`) as the first item of the published list. Never use that id for anything else, and never give the card
   `"fit": "crop"` or a place in `daily.json`: auto-rotation would set it as a wallpaper.
+- The card has two pictures: `update-card.jpg` for the tile, and `update-card-open.jpg`, as tall as a phone, because an opened picture fills the
+  screen and loses its sides. Phones keep pictures by address, so a changed picture needs a new file name.
 - The test APK carries a copy of itself, one version higher, to try updating (`-PtestUpdate` in `android.yml`).
 - Self-updating is not allowed on Google Play, and F-Droid does updates itself: a version for a store must drop `update/Updater.kt`'s notice
   and the two install permissions in the manifest.
