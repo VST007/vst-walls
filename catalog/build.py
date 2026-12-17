@@ -152,7 +152,8 @@ def live_ids(url: str) -> list[str]:
 # --------------------------------------------------------------------------- telling phones about a new version
 
 UPDATE_CARD = "app-update"  # the same id as in CatalogRepository.kt, which hides it from 1.1.0 on
-CARD_PICTURE = Path(__file__).with_name("update-card.jpg")
+CARD_TILE = Path(__file__).with_name("update-card.jpg")
+CARD_PICTURE = Path(__file__).with_name("update-card-open.jpg")  # as tall as a phone, which shows an opened picture from edge to edge
 PAGES = "https://vst007.github.io/vst-walls/"
 
 
@@ -183,7 +184,7 @@ def update_card(app: dict) -> dict:
         "id": UPDATE_CARD, "title": f"Version {app['versionName']} is here", "creator": "Update VST Walls", "year": "",
         "source": "VST Walls", "sourceUrl": app["apk"], "license": "Free update",
         "credit": "Tap \u201cView on source site\u201d below to download the new version. Open the file to install it. Your favorites stay.",
-        "image": PAGES + CARD_PICTURE.name, "thumb": PAGES + CARD_PICTURE.name, "width": 1080, "height": 1620,
+        "image": PAGES + CARD_PICTURE.name, "thumb": PAGES + CARD_TILE.name, "width": 1080, "height": 2400,
         "focus": [0.5, 0.5], "fit": "blur", "collections": [], "colors": [], "aspect": 0.667, "tags": ["update"],
     }
 
@@ -233,6 +234,7 @@ def main(argv: list[str] | None = None) -> int:
             (args.out / "app.json").write_text(json.dumps(app, ensure_ascii=False, indent=1), encoding="utf-8")
             if app["versionCode"] > 10000:
                 catalog["items"].insert(0, update_card(app))
+                shutil.copy(CARD_TILE, args.out)
                 shutil.copy(CARD_PICTURE, args.out)
             print(f"app.json: {app['versionName']}")
     (args.out / "catalog.json").write_text(json.dumps(catalog, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

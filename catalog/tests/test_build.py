@@ -181,7 +181,7 @@ def test_a_new_version_reaches_both_the_app_and_1_0_0(tmp_path):
     card = catalog["items"][0]
     assert card["id"] == build.UPDATE_CARD and card["title"] == "Version 1.1.0 is here"
     assert set(card) >= {"id", "title", "source", "sourceUrl", "license", "credit", "image", "thumb"}
-    assert (out / card["image"].rsplit("/", 1)[1]).exists()
+    assert all((out / card[k].rsplit("/", 1)[1]).exists() for k in ("image", "thumb"))
     # It must never become anybody's wallpaper by itself.
     assert card["fit"] == "blur" and card["id"] not in {d["id"] for d in daily["days"]}
     assert sum(e["id"] == build.UPDATE_CARD for e in catalog["items"]) == 1
