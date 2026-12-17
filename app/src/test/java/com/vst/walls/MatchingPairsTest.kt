@@ -61,6 +61,23 @@ class MatchingPairsTest {
         assertEquals("c", partner(first, works[3], works[2], works[1]))
     }
 
+    @Test fun `pinching keeps the place between the fingers and never shows an empty edge`() {
+        fun pinch(e: WallpaperEditState, x: Float, y: Float, by: Float) = WallpaperTransform.pinch(e, 2000, 1000, 100, 200, x, y, by)
+        fun under(e: WallpaperEditState, x: Float, y: Float) =
+            WallpaperTransform.unmap(WallpaperTransform.placement(2000, 1000, 100, 200, e), 2000, 1000, x, y)
+        val start = WallpaperEditState(offsetX = 0.5f)
+        val closer = pinch(start, 20f, 150f, 2f)
+        assertEquals(2f, closer.zoom, 1e-4f)
+        assertEquals(under(start, 20f, 150f).first, under(closer, 20f, 150f).first, 0.1f)
+        assertEquals(under(start, 20f, 150f).second, under(closer, 20f, 150f).second, 0.1f)
+        assertEquals(4f, pinch(closer, 20f, 150f, 9f).zoom, 1e-4f)
+        // Back out, also from a corner: it fills the screen again, as at the start.
+        val back = pinch(WallpaperTransform.drag(closer, 2000, 1000, 100, 200, 999f, 999f), 0f, 0f, 0.1f)
+        assertEquals(1f, back.zoom, 1e-4f)
+        assertEquals(0f, back.offsetY, 1e-4f)
+        assertEquals(true, back.offsetX in -1.5f..1.5f)
+    }
+
     @Test fun `dragging never shows an empty edge`() {
         fun drag(e: WallpaperEditState, dx: Float, dy: Float) = WallpaperTransform.drag(e, 2000, 1000, 100, 200, dx, dy)
         // Covers the screen: 400 x 200 on 100 x 200, so it can go 150 to each side and not up or down.

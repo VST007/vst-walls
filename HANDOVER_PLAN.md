@@ -44,6 +44,7 @@ the `FileProvider` in the manifest (`res/xml/shared_files.xml`).
 - The row sits between the byline and the buttons, under a thin divider. Feature 4's two story lines go right above that divider.
 - 1,080 of the 2,623 pictures in `pool.json` get a partner, by 241 artists. Never Art Institute of Chicago, NASA or unknown artists.
 - Almost the same title = another print of the same work, so never a pair. Also skips a few real pairs (Waterloo Bridge at dusk / at sunset); that is on purpose.
+- Asked by the user on 17 Dec 2026: pinch to crop in the pair sheet (`WallpaperTransform.pinch`, 1x to 4x), not only drag. Waiting for the phone test.
 - Both wallpapers are drawn before the first is set. If the home screen fails after the lock screen worked, the message says so.
 
 **Bug fix, asked by the user on 17 Dec 2026** (done, phone-tested the same day): every picture starts in Crop, also in auto-rotation and pairs. Before, small ones started

@@ -2,7 +2,7 @@ package com.vst.walls.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -117,7 +117,7 @@ fun PairSheet(
                     }
                 }
             }
-            Text("Drag a picture to move it", color = Muted, fontSize = 13.sp)
+            Text("Drag to move, pinch to crop", color = Muted, fontSize = 13.sp)
             Row(Modifier.widthIn(max = 560.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = { swapped = !swapped }, modifier = Modifier.weight(1f).height(48.dp)) {
                     Text("Swap", color = Paper)
@@ -151,10 +151,10 @@ private fun PhonePreview(half: Half, screen: String, screenW: Int, screenH: Int)
             .border(1.dp, Line, shape)
             .semantics { contentDescription = "$screen screen: ${half.item.title}" }
             .pointerInput(half) {
-                detectDragGestures { change, drag ->
-                    change.consume()
-                    val image = half.scene?.image ?: return@detectDragGestures
-                    half.edit = WallpaperTransform.drag(half.edit, image.width, image.height, size.width, size.height, drag.x, drag.y)
+                detectTransformGestures { center, pan, zoom, _ ->
+                    val image = half.scene?.image ?: return@detectTransformGestures
+                    val moved = WallpaperTransform.drag(half.edit, image.width, image.height, size.width, size.height, pan.x, pan.y)
+                    half.edit = WallpaperTransform.pinch(moved, image.width, image.height, size.width, size.height, center.x, center.y, zoom)
                 }
             },
         contentAlignment = Alignment.Center,
