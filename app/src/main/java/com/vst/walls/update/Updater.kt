@@ -161,7 +161,7 @@ class Updater(
             part.delete()
             throw WrongFile()
         }
-        check(part.renameTo(apk))
+        kotlin.check(part.renameTo(apk))
         return apk
     }
 
