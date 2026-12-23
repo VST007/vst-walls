@@ -63,7 +63,15 @@ New pictures get their story in the same run. To look again for stories behind p
 New pictures have no mood yet. To give them one, run the workflow with their ids in **moods** to look at them small, add the choices to
 `catalog/moods.json`, and run `python catalog/moods.py apply`.
 
+## The nature photos
+
+They are in `catalog/nature.json`, a list of their own, and the files are in the public repo
+[vst-walls-photos](https://github.com/VST007/vst-walls-photos) (GitHub Pages from `main`). To take one out, use `catalog/blocklist.txt` as for any picture.
+Phones keep pictures by address, so a changed photo needs a new file name.
+
 ## Every release
+
+The owner pushes the tag and presses **Publish release** himself. Nobody else does, Claude included.
 
 1. Raise `versionCode` and `versionName` in `app/build.gradle.kts`, add `release-notes/<version>.md`, and merge to `main`.
 2. On GitHub: Actions must be green on `main`. Then create the tag on `main`:

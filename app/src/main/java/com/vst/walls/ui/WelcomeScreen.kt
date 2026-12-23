@@ -26,6 +26,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -78,9 +79,9 @@ fun WelcomeScreen(item: CatalogItem?, onStart: () -> Unit) {
                 "VST Walls", color = Paper, fontSize = 40.sp, fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.semantics { heading() },
             )
-            Text("Real art by real people, and real photos of space, as your wallpaper.", color = Paper, fontSize = 18.sp, lineHeight = 26.sp)
+            Text("Real art by real people, and real photos of space and nature, as your wallpaper.", color = Paper, fontSize = 18.sp, lineHeight = 26.sp)
             Text(
-                "About 2,000 pictures from museums and NASA, with new ones every week. Adjust them your way, or use your own photos.",
+                "About 2,000 pictures from museums, NASA and US national parks, with new ones every week. Adjust them your way, or use your own photos.",
                 color = Muted, fontSize = 15.sp, lineHeight = 22.sp,
             )
             Text("Free and open source. No ads, no accounts, no tracking.", color = Muted, fontSize = 15.sp, lineHeight = 22.sp)
@@ -89,7 +90,7 @@ fun WelcomeScreen(item: CatalogItem?, onStart: () -> Unit) {
             }
             if (item != null) {
                 val picture = listOf(item.title, item.creator, item.source).filter { it.isNotBlank() }.joinToString(" · ")
-                Text("Picture: $picture", color = Muted, fontSize = 12.sp, maxLines = 2)
+                Text("Picture: $picture", color = Muted, fontSize = 12.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
         }
     }

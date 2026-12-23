@@ -72,7 +72,7 @@ fun CreditsSheet(onDismiss: () -> Unit, onUpdate: () -> Unit) {
 private val SheetPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 20.dp)
 
 private fun share(context: Context) {
-    val text = "VST Walls: real art and space photos as wallpapers, free and without ads. ${AppLinks.RELEASES}"
+    val text = "VST Walls: real art and real photos of space and nature as wallpapers, free and without ads. ${AppLinks.RELEASES}"
     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
     runCatching { context.startActivity(Intent.createChooser(send, null)) }
 }
