@@ -6,10 +6,13 @@ A free, open-source Android wallpaper app from the VelianSpeaksTech channel. Eve
 public domain or CC0 from museums, NASA and the US National Park Service, and its license and credit travel with it.
 
 <p>
-  <img src="docs/screenshots/today.jpg" width="24%" alt="Today: the picture of the day, a painting of the sea">
   <img src="docs/screenshots/explore.jpg" width="24%" alt="Explore: search, collections, colors and the first pictures">
   <img src="docs/screenshots/picture.jpg" width="24%" alt="An open painting with its title, artist and license">
+  <img src="docs/screenshots/nature.jpg" width="24%" alt="Nature photos from US national parks in Explore">
   <img src="docs/screenshots/editor.jpg" width="24%" alt="The editor's Style tab with the lock screen preview">
+</p>
+<p>
+  <img src="docs/screenshots/widget.jpg" width="48%" alt="The Today widget on a home screen, with the picture of the day and its title">
 </p>
 
 ## Install
