@@ -7,7 +7,7 @@ Then read only the code your feature needs. Plans for later versions are not kep
 
 | Version | What | State |
 | --- | --- | --- |
-| 1.3.0 | Nature photos, Today widget, Check for updates, fresh list after an update | phone-tested by the user on 23 Dec 2026, branch `update-1.3.0` / PR #6. Next: ask before merging, then RELEASING.md |
+| 1.3.0 | Nature photos, Today widget, Check for updates, fresh list after an update | released on 23 Dec 2026 |
 | 1.2.0 | Not for me, share, matching pair, stories, moods | released on 18 Dec 2026 |
 | 1.1.0 | Updates itself, What's new, save to gallery | released on 17 Dec 2026 |
 | 1.0.0 | First public release | released on 16 Dec 2026 |
