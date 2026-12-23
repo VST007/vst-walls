@@ -22,17 +22,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vst.walls.BuildConfig
 import com.vst.walls.data.AppLinks
 import com.vst.walls.data.Credits
@@ -40,12 +44,18 @@ import com.vst.walls.ui.theme.Muted
 import com.vst.walls.ui.theme.Paper
 import com.vst.walls.ui.theme.SpaceGrotesk
 import com.vst.walls.ui.theme.Surface
+import com.vst.walls.update.UpdateCheck
 import com.vst.walls.update.WhatsNew
+import kotlinx.coroutines.launch
 
-/** Where the pictures come from, the app's version and license, and the license texts. */
+/**
+ * Where the pictures come from, the app's version and license, and the license texts.
+ *
+ * @param onUpdate a new version was found with the button here.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CreditsSheet(onDismiss: () -> Unit) {
+fun CreditsSheet(onDismiss: () -> Unit, onUpdate: () -> Unit) {
     var reading by remember { mutableStateOf<Credits.Notice?>(null) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -53,7 +63,7 @@ fun CreditsSheet(onDismiss: () -> Unit) {
         containerColor = Surface,
     ) {
         when (val notice = reading) {
-            null -> About(onRead = { reading = it })
+            null -> About(onRead = { reading = it }, onUpdate = onUpdate)
             else -> LicenseText(notice, onBack = { reading = null })
         }
     }
@@ -69,7 +79,7 @@ private fun share(context: Context) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun About(onRead: (Credits.Notice) -> Unit) {
+private fun About(onRead: (Credits.Notice) -> Unit, onUpdate: () -> Unit) {
     val uri = LocalUriHandler.current
     fun open(link: String) { runCatching { uri.openUri(link) } }
     val context = LocalContext.current
@@ -93,6 +103,7 @@ private fun About(onRead: (Credits.Notice) -> Unit) {
                 TextButton(onClick = { open(AppLinks.suggestFeature(BuildConfig.VERSION_NAME)) }, contentPadding = PaddingValues(0.dp)) {
                     Text("Suggest a feature")
                 }
+                CheckForUpdates(onUpdate)
             }
             Section("Pictures")
         }
@@ -105,6 +116,35 @@ private fun About(onRead: (Credits.Notice) -> Unit) {
             Section("Open-source licenses")
         }
         items(Credits.notices) { Line(it.what, it.license, "Read the license") { onRead(it) } }
+    }
+}
+
+/** The button itself says how it went, so the sheet needs no extra line. */
+@Composable
+private fun CheckForUpdates(onUpdate: () -> Unit, vm: UpdateViewModel = viewModel()) {
+    val scope = rememberCoroutineScope()
+    var checking by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<UpdateCheck?>(null) }
+    TextButton(
+        onClick = {
+            if (!checking) scope.launch {
+                checking = true
+                result = vm.checkNow()
+                checking = false
+                if (result == UpdateCheck.FOUND) onUpdate()
+            }
+        },
+        contentPadding = PaddingValues(0.dp),
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    ) {
+        Text(
+            when {
+                checking -> "Checking\u2026"
+                result == UpdateCheck.NEWEST -> "You\u2019re up to date"
+                result == UpdateCheck.FAILED -> "Couldn\u2019t check, try again"
+                else -> "Check for updates"
+            },
+        )
     }
 }
 

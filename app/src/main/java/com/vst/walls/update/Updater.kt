@@ -34,6 +34,8 @@ sealed interface UpdateState {
     data class Failed(override val release: AppRelease, val message: String) : Found
 }
 
+enum class UpdateCheck { FOUND, NEWEST, FAILED }
+
 /** An answer from a server, or from a file inside a test build. [length] is -1 if unknown. */
 class Download(val length: Long, val stream: InputStream)
 
@@ -74,17 +76,30 @@ class Updater(
     private val _state = MutableStateFlow<UpdateState>(UpdateState.None)
     val state: StateFlow<UpdateState> = _state
 
-    /** Quiet on purpose: without internet there is simply no notice. */
-    suspend fun check() {
-        if (_state.value != UpdateState.None) return
+    /**
+     * Quiet on purpose: without internet there is simply no notice. Only the button in the About sheet tells how it went.
+     *
+     * @param again asks the server also when a new version is already known, because there may be an even newer one.
+     */
+    suspend fun check(again: Boolean = false): UpdateCheck {
+        val known = _state.value
+        if (known is UpdateState.Downloading || known is UpdateState.Installing) return UpdateCheck.FOUND
+        if (known != UpdateState.None && !again) return UpdateCheck.FOUND
         val release = withContext(Dispatchers.IO) {
             runCatching {
                 val text = open(BuildConfig.UPDATE_URL).stream.use { it.readBytes().decodeToString() }
                 json.decodeFromString(AppRelease.serializer(), text)
             }.getOrNull()
-        } ?: return
-        if (release.versionCode > installed && trusted(release.apk)) _state.value = UpdateState.Available(release)
-        else withContext(Dispatchers.IO) { folder.deleteRecursively() } // the update that was just installed
+        }
+        if (_state.value != known) return UpdateCheck.FOUND // the user tapped Update in the meantime
+        if (release == null) return if (known == UpdateState.None) UpdateCheck.FAILED else UpdateCheck.FOUND
+        if (release.versionCode > installed && trusted(release.apk)) {
+            _state.value = UpdateState.Available(release)
+            return UpdateCheck.FOUND
+        }
+        _state.value = UpdateState.None
+        withContext(Dispatchers.IO) { folder.deleteRecursively() } // the update that was just installed
+        return UpdateCheck.NEWEST
     }
 
     /** Only files from the app's own releases, whatever app.json says. */

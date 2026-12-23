@@ -586,6 +586,16 @@ class AppScreensTest {
                 waitFor(hasText("Big news"))
                 updateState().value = UpdateState.Downloading(release, 0.43f)
                 waitFor(hasText("Downloading, 43%"))
+                compose.onNodeWithText("Hide").performClick()
+                compose.waitUntil(5_000) { compose.onAllNodes(hasText("Hide")).fetchSemanticsNodes().isEmpty() }
+
+                // The button in the About sheet leads to the same place.
+                updateState().value = UpdateState.Available(release)
+                compose.onNodeWithContentDescription("About and credits").performClick()
+                waitFor(hasText("Check for updates"))
+                compose.onNodeWithText("Check for updates").performClick()
+                waitFor(hasText("Big news"))
+                compose.waitUntil(5_000) { compose.onAllNodes(hasText("Suggest a feature")).fetchSemanticsNodes().isEmpty() }
                 updateState().value = UpdateState.Failed(release, "Something went wrong")
                 waitFor(hasText("Download page"))
             }

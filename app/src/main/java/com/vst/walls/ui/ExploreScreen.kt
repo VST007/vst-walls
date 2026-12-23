@@ -118,7 +118,7 @@ fun ExploreScreen(
             item(key = "filters", span = StaggeredGridItemSpan.FullLine) {
                 Column {
                     if (update != null) UpdateLine(update, onUpdate)
-                    Filters(s, hasFavorites, onOwnPhoto, onChange = vm::search)
+                    Filters(s, hasFavorites, onOwnPhoto, onUpdate, onChange = vm::search)
                 }
             }
             if (s.results.isEmpty()) {
@@ -170,7 +170,7 @@ private fun UpdateLine(update: UpdateState.Found, onClick: () -> Unit) {
 
 @Composable
 private fun Filters(
-    s: ExploreState.Ready, hasFavorites: Boolean, onOwnPhoto: () -> Unit, onChange: (ExploreQuery) -> Unit,
+    s: ExploreState.Ready, hasFavorites: Boolean, onOwnPhoto: () -> Unit, onUpdate: () -> Unit, onChange: (ExploreQuery) -> Unit,
 ) {
     val query = s.query
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -183,7 +183,7 @@ private fun Filters(
                 Icon(painterResource(R.drawable.ic_add_photo), contentDescription = "Use your own photo", tint = Paper)
             }
             RotationButton(hasFavorites)
-            CreditsButton()
+            CreditsButton(onUpdate)
         }
         SearchField(query.text, onChange = { onChange(query.copy(text = it)) })
 
@@ -289,12 +289,15 @@ private fun RotationButton(hasFavorites: Boolean, hiddenVm: HiddenViewModel = vi
 
 /** The quiet way to the credits, the licenses and the app's version. */
 @Composable
-private fun CreditsButton() {
+private fun CreditsButton(onUpdate: () -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     IconButton(onClick = { open = true }) {
         Icon(Icons.Outlined.Info, contentDescription = "About and credits", tint = Muted)
     }
-    if (open) CreditsSheet(onDismiss = { open = false })
+    if (open) CreditsSheet(onDismiss = { open = false }) {
+        open = false
+        onUpdate()
+    }
 }
 
 @Composable
@@ -373,7 +376,9 @@ private fun Tile(item: CatalogItem, license: LicenseInfo?, modifier: Modifier, o
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
         )
         if (!item.isOwnPhoto) Text(
-            "${item.source} · ${license?.label ?: item.license}", color = Muted, fontSize = 12.sp,
+            // "National Park Service" leaves no room for the license, which the opened photo shows.
+            if (ExploreQuery.NATURE in item.collections) item.source else "${item.source} · ${license?.label ?: item.license}",
+            color = Muted, fontSize = 12.sp,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 4.dp),
         )
     }
