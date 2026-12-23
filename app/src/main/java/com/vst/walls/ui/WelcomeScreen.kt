@@ -79,7 +79,7 @@ fun WelcomeScreen(item: CatalogItem?, onStart: () -> Unit) {
                 "VST Walls", color = Paper, fontSize = 40.sp, fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.semantics { heading() },
             )
-            Text("Real art by real people, and real photos of space and nature, as your wallpaper.", color = Paper, fontSize = 18.sp, lineHeight = 26.sp)
+            Text("Real art and real photos, by real people, as your wallpaper.", color = Paper, fontSize = 18.sp, lineHeight = 26.sp)
             Text(
                 "About 2,000 pictures from museums, NASA and US national parks, with new ones every week. Adjust them your way, or use your own photos.",
                 color = Muted, fontSize = 15.sp, lineHeight = 22.sp,
