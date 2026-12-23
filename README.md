@@ -3,13 +3,16 @@
 [![Downloads](https://img.shields.io/github/downloads/VST007/vst-walls/total?label=downloads&v=2)](https://github.com/VST007/vst-walls/releases) [![Latest release](https://img.shields.io/github/v/release/VST007/vst-walls)](https://github.com/VST007/vst-walls/releases/latest)
 
 A free, open-source Android wallpaper app from the VelianSpeaksTech channel. Every image is
-public domain or CC0 from museums and NASA, and its license and credit travel with it.
+public domain or CC0 from museums, NASA and the US National Park Service, and its license and credit travel with it.
 
 <p>
-  <img src="docs/screenshots/today.jpg" width="24%" alt="Today: the picture of the day, a painting of the sea">
   <img src="docs/screenshots/explore.jpg" width="24%" alt="Explore: search, collections, colors and the first pictures">
   <img src="docs/screenshots/picture.jpg" width="24%" alt="An open painting with its title, artist and license">
+  <img src="docs/screenshots/nature.jpg" width="24%" alt="Nature photos from US national parks in Explore">
   <img src="docs/screenshots/editor.jpg" width="24%" alt="The editor's Style tab with the lock screen preview">
+</p>
+<p>
+  <img src="docs/screenshots/widget.jpg" width="48%" alt="The Today widget on a home screen, with the picture of the day and its title">
 </p>
 
 ## Install
@@ -28,6 +31,8 @@ Each release lists the APK's SHA-256, so you can check that your download is the
 - **Explore:** about 2,000 pictures from the same places and the Art Institute of Chicago, and 12 new ones every week, with search,
   collections, a color filter and four moods (Calm, Dark, Stormy, Cozy: small sets, chosen by eye). Pictures grow and fade in as you scroll, unless animations are off in the phone's settings.
   Open one and swipe to the next, or tap it to see it alone and zoom in.
+- **Nature photos:** 50 photos from US national parks, chosen by eye, behind their own chip in Explore.
+- **Today widget:** the picture of the day on your home screen. A tap opens it in the app.
 - **Stories:** many pictures come with a few sentences from their own museum.
 - **Matching pair:** two works by the same artist, one for the lock screen and one for the home screen.
 - **Share a picture:** sends it to a friend with its title, artist and museum.
@@ -57,6 +62,7 @@ catalog/                 Python catalog builder + tests
   build.py               publishes the pool up to a date: catalog.json + daily.json
   stories.py             asks the museums for their texts about the pictures
   moods.json, moods.py   which pictures are Calm, Dark, Stormy or Cozy
+  nature.json            the nature photos: a list of their own, never the picture of the day
   colors.py              reads each thumbnail's main colors (needs Pillow)
   sources.json           which sources and searches collect.py uses
   blocklist.txt          reported images that stay out
@@ -71,7 +77,8 @@ community/               future community presets and images
 ```
 
 No server: GitHub Actions builds the catalog; phones load images straight from each source's
-own image server.
+own image server. Only the nature photos are copies, in [vst-walls-photos](https://github.com/VST007/vst-walls-photos),
+because the parks' server is too slow for an app.
 
 ### License rules in code
 
@@ -81,6 +88,7 @@ own image server.
 - National Gallery of Art: `openaccess == 1` on the image record in the museum's open data.
 - Rijksmuseum: `edm:rights` must be exactly one Public Domain Mark or CC0 link.
 - NASA: no license field exists, so the credit must name NASA and nobody else. Skips JPL.
+- US National Park Service: chosen and checked by hand. Each photo's record says "Public domain:Full Granting Rights" and names a park photographer.
 
 ## Build it
 
