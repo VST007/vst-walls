@@ -35,6 +35,7 @@ import com.vst.walls.update.AppRelease
 import com.vst.walls.update.UpdateState
 import com.vst.walls.update.Updater
 import com.vst.walls.update.WhatsNew
+import com.vst.walls.widget.TodayWidget
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -229,6 +230,44 @@ class AppScreensTest {
             waitFor(hasText("1 image"))
             compose.onNodeWithText("New this week").assertIsSelected().performClick()
             waitFor(hasText("2 images"))
+        }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-port")
+    fun `nature photos chip, and a tap on the widget`() {
+        val dir = RuntimeEnvironment.getApplication().filesDir
+        val nature = File(dir, "catalog/nature.json")
+        nature.writeText(
+            """{"licenses":{"PD-NPS":{"label":"Public domain (NPS)","url":"https://example.org"}},"items":[{"id":"nps-1","title":"Red Fox",
+            "creator":"Jim Peaco","source":"National Park Service","sourceUrl":"https://example.org","license":"PD-NPS","credit":"NPS / Jim Peaco",
+            "image":"file://$dir/picture.png","thumb":"file://$dir/picture.png","width":2000,"height":3000,"collections":["nature photos"]}]}""",
+        )
+        freshApp()
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { app ->
+                waitFor(hasText("Hills"))
+                compose.onNodeWithText("Explore").performClick()
+                waitFor(hasText("2 images"))
+                compose.onNodeWithText("Red Fox").assertDoesNotExist()
+                compose.onNodeWithText("Nature photos").performScrollTo().performClick()
+                waitFor(hasText("1 image"))
+                compose.onNodeWithText("Red Fox").performClick()
+                waitFor(hasText("Jim Peaco \u00b7 National Park Service"))
+                compose.onNodeWithText("Public domain (NPS)").assertIsDisplayed()
+                compose.onNodeWithText("Matching pair").assertDoesNotExist()
+
+                // The widget opens Today, whatever is on the screen.
+                app.onActivity {
+                    MainActivity::class.java.getDeclaredMethod("onNewIntent", Intent::class.java).apply { isAccessible = true }
+                        .invoke(it, Intent(TodayWidget.ACTION_TODAY))
+                }
+                waitFor(hasText("Hills"))
+                compose.onNodeWithText("Red Fox").assertDoesNotExist()
+                compose.onNodeWithText("Set as wallpaper").assertIsDisplayed()
+            }
+        } finally {
+            nature.delete()
+            forgetCatalog()
         }
     }
 

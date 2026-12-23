@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">VST Walls</string>
+    <string name="widget_name">Today</string>
+    <string name="widget_description">The picture of the day, with its title and artist</string>
 </resources>

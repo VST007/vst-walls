@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Iterable
 
 POOL = Path(__file__).with_name("pool.json")
+NATURE = Path(__file__).with_name("nature.json")
 LAUNCH = 2000
 PER_WEEK = 12
 DAILY_DAYS = 30
@@ -38,6 +39,12 @@ LICENSES = {
     "CC0-1.0": {"label": "CC0 1.0", "url": "https://creativecommons.org/publicdomain/zero/1.0/", "credit_required": False},
     "PDM-1.0": {"label": "Public domain", "url": "https://creativecommons.org/publicdomain/mark/1.0/", "credit_required": False},
     "PD-NASA": {"label": "Public domain (NASA)", "url": "https://www.nasa.gov/nasa-brand-center/images-and-media/", "credit_required": False},
+}
+
+# The nature photos have a list of their own, nature.json, which only 1.3.0 and newer read. They are never in catalog.json,
+# so they can't become the picture of the day.
+NATURE_LICENSES = {
+    "PD-NPS": {"label": "Public domain (NPS)", "url": "https://www.nps.gov/aboutus/disclaimer.htm", "credit_required": False},
 }
 
 # For the museum's text about a picture (see stories.py). A picture itself is never taken with any of the extra ones here.
@@ -67,9 +74,9 @@ def write_pool(path: Path, pool: Pool) -> None:
     path.write_text(f'{{"launch":{pool.launch},"items":[\n{lines}\n]}}\n', encoding="utf-8")
 
 
-def validate(entry: dict) -> list[str]:
+def validate(entry: dict, licenses: dict = LICENSES) -> list[str]:
     problems = []
-    if entry["license"] not in LICENSES:
+    if entry["license"] not in licenses:
         problems.append("unknown license")
     for k in ("image", "thumb", "sourceUrl"):
         if not str(entry.get(k, "")).startswith("https://"):
@@ -134,6 +141,15 @@ def build(pool: Pool, today: dt.date, start: dt.date | None = None, blocked: Ite
         "items": entries,
     }
     return catalog, {"version": 1, "generated": today.isoformat(), "days": build_daily(entries, today)}
+
+
+def build_nature(items: list[dict], blocked: Iterable[str] = ()) -> dict:
+    """nature.json: all the nature photos at once, without a place in the weekly pictures."""
+    entries = [e for e in items if e["id"] not in set(blocked)]
+    broken = [e["id"] for e in entries if validate(e, NATURE_LICENSES)]
+    if broken:
+        raise ValueError(f"not allowed in the app: {broken[:5]}")
+    return {"version": 1, "licenses": NATURE_LICENSES, "count": len(entries), "items": entries}
 
 
 # --------------------------------------------------------------------------- the safety check before publishing
@@ -217,12 +233,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--live", help="address of the published catalog.json; stop if a picture in it would be lost or moved")
     ap.add_argument("--release", type=Path, help="GitHub's answer about the newest release; adds app.json and the card for 1.0.0")
     ap.add_argument("--pool", type=Path, default=POOL)
+    ap.add_argument("--nature", type=Path, default=NATURE)
     ap.add_argument("--blocklist", type=Path, default=Path(__file__).with_name("blocklist.txt"))
     args = ap.parse_args(argv)
 
     pool, blocked = read_pool(args.pool), read_blocklist(args.blocklist)
     today = args.today or dt.datetime.now(dt.timezone.utc).date()
     catalog, daily = build(pool, today, args.weekly_start, blocked)
+    nature = build_nature(json.loads(args.nature.read_text(encoding="utf-8"))["items"], blocked)
     if not catalog["items"]:
         print("The catalog would be empty; nothing written.", file=sys.stderr)
         return 1
@@ -247,11 +265,13 @@ def main(argv: list[str] | None = None) -> int:
                 shutil.copy(CARD_PICTURE, args.out)
             print(f"app.json: {app['versionName']}")
     (args.out / "catalog.json").write_text(json.dumps(catalog, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (args.out / "nature.json").write_text(json.dumps(nature, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (args.out / "daily.json").write_text(json.dumps(daily, indent=1), encoding="utf-8")
     weekly = sum("released" in e for e in catalog["items"])
     left = len(pool.items) - len(released(pool, args.weekly_start, today))
     print(f"{today}: {catalog['count']} pictures, {weekly} of them weekly; {left // PER_WEEK} weeks left in the reserve")
     print(f"sources: {catalog['sources']}")
+    print(f"nature.json: {nature['count']} photos")
     if args.weekly_start and left < LOW_RESERVE_WEEKS * PER_WEEK:
         print(f"::warning::Only {left // PER_WEEK} weeks of new pictures left. Add more, see RELEASING.md.")
     return 0

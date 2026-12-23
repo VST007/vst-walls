@@ -60,16 +60,20 @@ class ExploreViewModel(app: Application) : AndroidViewModel(app) {
         _state.value = ExploreState.Loading
         viewModelScope.launch {
             _state.value = runCatching {
-                val catalog = repo.load().catalog
+                val data = repo.load()
+                val catalog = data.catalog
+                val nature = data.nature.items
                 if (catalog.items.isEmpty()) {
                     ExploreState.Empty("The catalog is empty.")
                 } else {
-                    val f = ExploreFilter(catalog.items).also { filter = it }
-                    catalogItems = catalog.items.associateBy { it.id }
+                    val f = ExploreFilter(catalog.items, nature = nature).also { filter = it }
+                    catalogItems = (catalog.items + nature).associateBy { it.id }
                     refreshFavorites()
                     val query = ExploreQuery()
-                    val chips = listOfNotNull(ExploreQuery.FAVORITES, ExploreQuery.NEW.takeIf { f.hasNew }) + f.collections
-                    ExploreState.Ready(query, f.apply(query), chips, f.colors, f.moods, catalog.licenses)
+                    val chips = listOfNotNull(
+                        ExploreQuery.FAVORITES, ExploreQuery.NEW.takeIf { f.hasNew }, ExploreQuery.NATURE.takeIf { f.hasNature },
+                    ) + f.collections
+                    ExploreState.Ready(query, f.apply(query), chips, f.colors, f.moods, catalog.licenses + data.nature.licenses)
                 }
             }.getOrElse { ExploreState.Empty("Could not load the catalog: ${it.message}") }
         }

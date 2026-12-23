@@ -66,16 +66,20 @@ private enum class Tab(val label: String, @DrawableRes val icon: Int) {
     EXPLORE("Explore", R.drawable.ic_explore),
 }
 
-/** The app. The very first time, it starts with a short welcome. */
+/**
+ * The app. The very first time, it starts with a short welcome.
+ *
+ * @param widgetTaps each time it grows, the Today tab opens, whatever was on the screen.
+ */
 @Composable
-fun AppRoot() {
+fun AppRoot(widgetTaps: Int = 0) {
     val context = LocalContext.current
     val welcome = remember { Welcome(context) }
     var started by remember { mutableStateOf(welcome.seen) }
     remember { WhatsNew(context).also { if (!welcome.seen) it.seen = BuildConfig.VERSION_CODE } } // everything is new to a new user
     Crossfade(started, animationSpec = tween(400), label = "welcome") { show ->
         if (show) {
-            Tabs()
+            Tabs(widgetTaps)
         } else {
             val today by viewModel<TodayViewModel>().state.collectAsStateWithLifecycle()
             WelcomeScreen((today as? TodayState.Ready)?.item) {
@@ -89,6 +93,7 @@ fun AppRoot() {
 /** Tabs, plus the two full-screen layers on top of them: an opened artwork and the editor. */
 @Composable
 private fun Tabs(
+    widgetTaps: Int,
     applyVm: ApplyViewModel = viewModel(),
     favoritesVm: FavoritesViewModel = viewModel(),
     updateVm: UpdateViewModel = viewModel(),
@@ -137,6 +142,15 @@ private fun Tabs(
     var pairing by remember { mutableStateOf<Pair<CatalogItem, CatalogItem>?>(null) }
     // Lives here so the grid is where you left it after opening an image or changing tabs.
     val gridState = rememberLazyStaggeredGridState()
+
+    LaunchedEffect(widgetTaps) {
+        if (widgetTaps > 0) {
+            pairing = null
+            editing = null
+            opened = null
+            tab = Tab.TODAY
+        }
+    }
 
     LaunchedEffect(message) {
         message?.let {

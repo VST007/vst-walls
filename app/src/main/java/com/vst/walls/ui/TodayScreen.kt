@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vst.walls.data.CatalogItem
@@ -34,6 +35,10 @@ fun TodayScreen(
     vm: TodayViewModel = viewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
+    LifecycleStartEffect(vm) {
+        vm.checkDay()
+        onStopOrDispose { }
+    }
     when (val s = state) {
         TodayState.Loading -> LoadingView()
         is TodayState.Empty -> MessageView(s.message, action = "Try again", onAction = vm::load)
