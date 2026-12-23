@@ -59,4 +59,11 @@ class AboutTest {
         assertFalse(isFresh(now - 12 * hour, now))
         assertFalse("the phone's clock was wrong", isFresh(now + hour, now))
     }
+
+    @Test fun `and right after an update of the app`() {
+        val now = 1000 * hour
+        assertFalse("saved before the update", isFresh(now - 2 * hour, now, updatedAt = now - hour))
+        assertTrue("saved after it", isFresh(now - hour, now, updatedAt = now - 2 * hour))
+        assertFalse("saved after it, but long ago", isFresh(now - 12 * hour, now, updatedAt = now - 20 * hour))
+    }
 }

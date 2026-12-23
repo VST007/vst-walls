@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ink">#FF0E1014</color>
+    <color name="surface">#FF12141A</color>
+    <color name="muted">#FFA7ABB3</color>
     <color name="amber">#FFF2B84B</color>
     <style name="Theme.VSTWalls" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/ink</item>

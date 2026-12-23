@@ -8,6 +8,7 @@ import com.vst.walls.data.CatalogRepository
 import com.vst.walls.data.DailyPick
 import com.vst.walls.data.HiddenStore
 import com.vst.walls.data.LicenseInfo
+import com.vst.walls.widget.TodayWidget
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -42,6 +43,16 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
     fun load() {
         _state.value = TodayState.Loading
         viewModelScope.launch { refresh() }
+    }
+
+    /** The app can stay open past midnight. Then the next look at it shows the new day's picture, as the widget already does. */
+    fun checkDay() {
+        val shown = (_state.value as? TodayState.Ready)?.date ?: return
+        if (shown == LocalDate.now()) return
+        viewModelScope.launch {
+            refresh()
+            runCatching { TodayWidget.refresh(getApplication<Application>()) }
+        }
     }
 
     private suspend fun refresh() {

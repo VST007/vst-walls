@@ -81,6 +81,32 @@ class ExploreFilterTest {
         assertEquals(listOf("z", "a", "m"), ExploreFilter(items).apply(ExploreQuery()).map { it.id })
     }
 
+    @Test fun naturePhotosHaveTheirOwnChip() {
+        val f = ExploreFilter(
+            listOf(item("1", "Red Fox", "A. Painter", collections = listOf("nature", "animals"), colors = listOf("red"), moods = listOf("calm"))),
+            nature = listOf(
+                item("n1", "Red Fox", "Jim Peaco", "National Park Service", listOf("nature photos"), listOf("light"), listOf("Yellowstone")),
+                item("n2", "Black Pool", "Jim Peaco", "National Park Service", listOf("nature photos"), listOf("blue", "red")),
+            ),
+        )
+        fun ids(query: ExploreQuery) = f.apply(query).map { it.id }
+        assertTrue(f.hasNature)
+        assertFalse("without photos there is no chip", filter.hasNature)
+        assertEquals(listOf("n1", "n2"), ids(ExploreQuery(collection = ExploreQuery.NATURE)))
+        assertEquals(listOf("n2"), ids(ExploreQuery(collection = ExploreQuery.NATURE, color = "red")))
+        assertEquals(listOf("n1"), ids(ExploreQuery("yellowstone fox", collection = ExploreQuery.NATURE)))
+        // Not among the art, whatever is chosen there...
+        assertEquals(listOf("1"), ids(ExploreQuery()))
+        assertEquals(listOf("1"), ids(ExploreQuery(color = "red")))
+        assertEquals(listOf("1"), ids(ExploreQuery(mood = "calm")))
+        assertEquals(listOf("1"), ids(ExploreQuery("fox", collection = "nature")))
+        assertEquals(listOf("1"), ids(ExploreQuery("fox", mood = "calm")))
+        assertEquals("the photos add no other chip", listOf("nature", "animals"), f.collections)
+        // ...but a search in everything finds them, after the art.
+        assertEquals(listOf("1", "n1"), ids(ExploreQuery("fox")))
+        assertEquals("the chip's colors are there to choose", listOf("blue", "red", "light"), f.colors)
+    }
+
     /** Three weeks of pictures, seen on simulated dates. */
     @Test fun newThisWeekFollowsTheDate() {
         val items = listOf(item("launch", "")) + listOf("2027-01-04", "2027-01-11", "2027-01-18").flatMap { date ->

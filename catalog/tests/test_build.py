@@ -161,6 +161,39 @@ def test_the_reserve_lasts_a_year_and_every_week_is_mixed(real):
         assert len({c for e in week for c in e["collections"]} - {"paintings", "prints"}) >= 4, i
 
 
+# ---------------------------------------------------------------- the nature photos
+
+def photo(i, **kw):
+    return entry(i, license="PD-NPS", collections=["nature photos"], **kw)
+
+
+def test_nature_photos_have_their_own_list_and_the_blocklist_works():
+    nature = build.build_nature([photo(1), photo(2)], {"p1"})
+    assert [e["id"] for e in nature["items"]] == ["p2"] and nature["count"] == 1
+    assert set(nature["licenses"]) == {"PD-NPS"}
+    with pytest.raises(ValueError):
+        build.build_nature([entry(1)])                      # museum art doesn't belong there
+    with pytest.raises(ValueError):
+        build.build(build.Pool(1, [photo(1)]), START)       # and the photos never belong in catalog.json
+
+
+def test_the_real_nature_photos(real, tmp_path):
+    items = json.loads(build.NATURE.read_text(encoding="utf-8"))["items"]
+    assert len(items) == 50 == len({e["id"] for e in items}) == len({e["sourceUrl"] for e in items})
+    for e in items:
+        assert e["source"] == "National Park Service" and e["license"] == "PD-NPS" and e["collections"] == ["nature photos"]
+        assert e["creator"] in {"Neal Herbert", "Jim Peaco", "Jacob W. Frank", "Sean Tevebaugh"} and e["creator"] in e["credit"]
+        assert e["sourceUrl"].startswith("https://npgallery.nps.gov/AssetDetail/") and "(" not in e["title"]
+        assert all(e[k].startswith("https://vst007.github.io/vst-walls-photos/") for k in ("image", "thumb"))  # never the parks' server
+        assert "released" not in e and e["aspect"] > 0 and min(e["width"], e["height"]) >= 2000
+    # On a day with everything out, they are in nature.json and nowhere else.
+    assert build.main(["--out", str(tmp_path), "--weekly-start", "2026-12-21", "--today", "2028-01-01"]) == 0
+    out = {n: json.loads((tmp_path / f"{n}.json").read_text(encoding="utf-8")) for n in ("catalog", "daily", "nature")}
+    ids = {e["id"] for e in out["nature"]["items"]}
+    assert len(ids) == 50
+    assert not ids & {e["id"] for e in out["catalog"]["items"]} and not ids & {d["id"] for d in out["daily"]["days"]}
+
+
 def release(tag="v1.1.0", **asset):
     apk = {"name": "vst-walls.apk", "browser_download_url": "https://github.com/x.apk", "digest": "sha256:" + "a" * 64, **asset}
     return {"tag_name": tag, "html_url": "https://github.com/r", "body": "- **New:** yes\r\n", "assets": [apk, {"name": "x.apk.sha256"}]}

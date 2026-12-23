@@ -54,9 +54,10 @@ jobs:
             -storepass "$RELEASE_KEYSTORE_PASSWORD" -dname "CN=Throwaway"
           ./gradlew --no-daemon testDebugUnitTest assembleRelease
           # The test APK carries a copy of itself that is one version higher, so updating can be tried on a phone without a release.
-          ./gradlew --no-daemon assembleDebug -PtestUpdate
           update=app/src/debug/assets/update
           mkdir -p "$update"
+          echo '{"versionCode":0,"versionName":"","apk":"","sha256":""}' > "$update/app.json" # the updated copy finds nothing newer
+          ./gradlew --no-daemon assembleDebug -PtestUpdate
           cp app/build/outputs/apk/debug/app-debug.apk "$update/app.apk"
           version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
           jq -n --arg name "$version-updated" --arg sha "$(sha256sum "$update/app.apk" | cut -d' ' -f1)" \

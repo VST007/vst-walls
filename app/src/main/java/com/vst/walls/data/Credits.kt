@@ -11,6 +11,7 @@ object Credits {
         Source("National Gallery of Art, Washington", "CC0 1.0", "https://www.nga.gov/artworks/free-images-and-open-access"),
         Source("Rijksmuseum, Amsterdam", "Public domain", "https://www.rijksmuseum.nl/en/data/policy"),
         Source("NASA", "Public domain", "https://www.nasa.gov/nasa-brand-center/images-and-media/"),
+        Source("US National Park Service", "Public domain", "https://www.nps.gov/aboutus/disclaimer.htm"),
     )
 
     /** A license text that ships inside the app, in assets/licenses. */

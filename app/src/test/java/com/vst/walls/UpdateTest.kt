@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.PackageInstaller
 import com.vst.walls.update.Download
 import com.vst.walls.update.ReleaseNotes
+import com.vst.walls.update.UpdateCheck
 import com.vst.walls.update.UpdateState
 import com.vst.walls.update.Updater
 import com.vst.walls.wallpaper.GallerySaver
@@ -54,6 +55,30 @@ class UpdateTest {
         assertEquals(UpdateState.None, found(updater(code = 10000)))
         assertEquals(UpdateState.None, found(updater(apk = "https://example.org/vst-walls.apk")))
         assertEquals(UpdateState.None, found(updater(online = false)))
+    }
+
+    @Test fun `the button tells how the check went`() = runBlocking {
+        assertEquals(UpdateCheck.FOUND, updater().check(again = true))
+        assertEquals(UpdateCheck.NEWEST, updater(code = 10100).check(again = true))
+        assertEquals(UpdateCheck.FAILED, updater(online = false).check(again = true))
+
+        // A known version gives way to a newer one, stays without internet, and goes when it was taken back.
+        var code = 10200
+        val u = Updater(context, installed = 10100) {
+            if (code == 0) throw IOException("offline")
+            Download(-1, """{"versionCode":$code,"versionName":"","apk":"$link","sha256":"$sha"}""".byteInputStream())
+        }
+        u.check()
+        code = 10300
+        assertEquals(UpdateCheck.FOUND, u.check())
+        assertEquals("the quiet check asks only once", 10200, (u.state.value as UpdateState.Found).release.versionCode)
+        u.check(again = true)
+        assertEquals(10300, (u.state.value as UpdateState.Found).release.versionCode)
+        code = 0
+        assertEquals(UpdateCheck.FOUND, u.check(again = true))
+        code = 10100
+        assertEquals(UpdateCheck.NEWEST, u.check(again = true))
+        assertEquals(UpdateState.None, u.state.value)
     }
 
     @Test fun `a checked download goes to Android's installer`() = runBlocking {

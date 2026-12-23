@@ -11,6 +11,7 @@ The app shows each image's source, license and credit line.
 | National Gallery of Art, Washington | CC0 1.0 | `openaccess` is 1 on the image record | https://www.nga.gov/artworks/free-images-and-open-access |
 | Rijksmuseum, Amsterdam | Public domain or CC0 1.0 | `edm:rights` is exactly one Public Domain Mark or CC0 link | https://www.rijksmuseum.nl/en/data/policy |
 | NASA | Public domain (US government work) | NASA has no license field, so the credit must name NASA and nobody else: no other agency, university, company or outside photographer. Not from JPL | https://www.nasa.gov/nasa-brand-center/images-and-media/ |
+| US National Park Service (nature photos) | Public domain (US government work) | Chosen one by one: the photo's record says "Public domain:Full Granting Rights" and names a park photographer. Read again when the photo was copied | https://www.nps.gov/aboutus/disclaimer.htm |
 
 ## Stories
 
@@ -23,7 +24,7 @@ The story behind a picture is the first few sentences of the museum's own text. 
 | Rijksmuseum, Amsterdam | CC0 1.0 | https://www.rijksmuseum.nl/en/data/policy |
 | NASA | Public domain (US government work), with the same credit check as the picture | https://www.nasa.gov/nasa-brand-center/images-and-media/ |
 
-No museum or NASA logo is used in the app, and nothing here suggests that any of these
+No museum, NASA or National Park Service logo is used in the app, and nothing here suggests that any of these
 institutions endorses the app.
 
 ## Fonts
