@@ -55,7 +55,7 @@ or give a thumbs-up to [an idea that is already there](https://github.com/VST007
 
 ## How it is built
 
-VST Walls is designed, tested and maintained by VelianSpeaksTech. The code is written with Claude, an AI assistant. The art and photos are made by real people, never by AI.
+**Who makes this?** I'm VelianSpeaksTech, a tech reviewer on YouTube. I co-build this app with Claude, an AI assistant: we trade ideas, Claude writes the code, and I test it on my own phones, call out what needs fixing, and decide what ships. The art and photos are made by real people, never by AI.
 
 ```text
 catalog/                 Python catalog builder + tests
