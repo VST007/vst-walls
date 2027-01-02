@@ -1,6 +1,11 @@
 # VST Walls
 
-[![Downloads](https://img.shields.io/github/downloads/VST007/vst-walls/total?label=downloads&v=2)](https://github.com/VST007/vst-walls/releases) [![Latest release](https://img.shields.io/github/v/release/VST007/vst-walls)](https://github.com/VST007/vst-walls/releases/latest)
+<p>
+<a href="https://github.com/VST007/vst-walls/releases/latest"><img align="middle" src="https://img.shields.io/github/v/release/VST007/vst-walls?style=for-the-badge&label=Download&color=F2B84B" alt="Download the latest version"></a>
+<a href="https://youtu.be/6KAqcOtwwew"><img align="middle" src="https://img.shields.io/badge/Watch_on-YouTube-FF3B3B?style=for-the-badge&logo=youtube&logoColor=white" alt="Watch the video on YouTube"></a>
+<a href="https://github.com/VST007/vst-walls/releases"><img align="middle" src="https://img.shields.io/github/downloads/VST007/vst-walls/total?label=downloads&color=F2B84B" alt="Downloads"></a>
+<a href="https://github.com/VST007/vst-walls/issues/new?template=feature-idea.yml"><img align="middle" src="https://img.shields.io/badge/suggest_a-feature-6B717C" alt="Suggest a feature"></a>
+</p>
 
 A free, open-source Android wallpaper app from the VelianSpeaksTech channel. Every image is
 public domain or CC0 from museums, NASA and the US National Park Service, and its license and credit travel with it.
